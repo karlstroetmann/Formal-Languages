@@ -8,26 +8,17 @@ executed, places the result of evaluating the expression $e$ onto the stack.  To
 \mytt{compile\_expr} that has the following signature:
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_expr}: \textsl{Expr} \times \textsl{SymbolTable} \times \textsl{ClassName} \rightarrow 
+$\mytt{compile\_expr}: \textsl{Expr} \times \textsl{ClassName} \rightarrow 
                  \bigl\langle\textsl{List}\mytt{[}\textsl{AsmCmd}\mytt{]}, \mathbb{N}\bigr\rangle.$
 \\[0.2cm]
 A call of this function has the form
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_expr}(\mytt{expr}, \mytt{st}, \mytt{name})$.
+$\mytt{compile\_expr}(\mytt{expr}, \mytt{name})$.
 \\[0.2cm]
 The interpretation of the arguments is as follows:
 \begin{enumerate}[(a)]
 \item \mytt{expr} is the arithmetic expression that is to be translated into assembler code.
-\item \mytt{st} is the \blue{symbol table}: \index{symbol table} Concretely, this is a dictionary that maps
-      the variable names to their position in the local variable frame.  For example, if \squoted{x} is a
-      variable that occupies the third slot in the local variable frame, then we have
-      \\[0.2cm]
-      \hspace*{1.3cm}
-      \mytt{st['x'] = 2},
-      \\[0.2cm]
-      because the first variable in the local variable frame has index 0.  We will discuss later how the 
-      positions of the variables in the local variable frame are assigned.
 \item \mytt{name} is the name of the class that is to be used by our compiler.
 
       As we generate \textsl{Java} assembler and in \textsl{Java} every function has to be a part of a class,
@@ -36,7 +27,15 @@ The interpretation of the arguments is as follows:
 
       The argument \mytt{name} is only needed when function calls are translated.
 \end{enumerate}
-The function \mytt{compile\_expr} returns a pair.  
+The assembler commands \mytt{iload} and \mytt{istore} access a variable via its position in the local variable
+frame.  Therefore, a compiler usually maintains a \blue{symbol table}\index{symbol table}, i.e.~a dictionary that
+maps every variable to its position.  Our compiler does not need a symbol table, since \simtextsc{Pytunia} is a
+symbolic assembler (see Section \ref{sec:symbolic-assembler}):  The generated code refers to a variable by its name,
+e.g.~\mytt{iload x}, and the directive \mytt{.locals} that is generated for every function declares the names of
+its parameters and local variables.  It is then left to \simtextsc{Pytunia} to compute the positions of the
+variables.  We will discuss later how the directive \mytt{.locals} is generated.
+
+The function \mytt{compile\_expr} returns a pair.
 \begin{enumerate}[(a)]
 \item The first component of this pair is a list of \textsl{Java} 
       assembler commands that adhere to the syntax recognized by \simtextsc{Pytunia}.  In general, when the
@@ -108,7 +107,7 @@ this function.  In the following, we discuss the implementation of the different
                  xleftmargin   = 0.0cm,
                  xrightmargin  = 0.0cm,
                ]{python3}
-def compile_expr(expr, st, class_name):
+def compile_expr(expr, class_name):
     match expr:
         case str(var): # expr is a variable name
             ...
@@ -121,7 +120,7 @@ def compile_expr(expr, st, class_name):
         case 'call', f, *args:
             ...
         case _:
-            assert False, f'Error in compile_expr({expr}, {st}, {class_name})'
+            assert False, f'Error in compile_expr({expr}, {class_name})'
 \end{minted}
 \vspace*{-0.3cm}
 \caption{Translation of an expression.}
@@ -131,13 +130,13 @@ def compile_expr(expr, st, class_name):
 
 \subsubsection{Translation of a Variable}
 If the expression that is to be compiled is a variable $v$, we have to load this variable onto the stack using
-the command \mytt{iload}.  This command has one parameter which is the index of the variable on the local
-variable frame.  This index is stored in the symbol table \mytt{st}.  Since we just need one entry on the
-stack to store the variable, we have
+the command \mytt{iload}.  The parameter of this command is the name of the variable, as the directive
+\mytt{.locals} declares the names of all variables.  Since we just need one entry on the stack to store the
+variable, we have
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_expr}(v, \mytt{st}, \mytt{name}) = 
- \bigl\langle\mytt{[}\;\; \mytt{iload}\; \mytt{st[}v\mytt{]}\; \mytt{]}, \; 1\bigr\rangle$ \quad
+$\mytt{compile\_expr}(v, \mytt{name}) =
+ \bigl\langle\mytt{[}\;\; \mytt{iload}\; v\; \mytt{]}, \; 1\bigr\rangle$ \quad
  if $v$ is a variable.
 \\[0.2cm]
 The code for translating a variable is shown in Figure \ref{fig:Compiler.ipynb:compile:var} on page
@@ -155,10 +154,10 @@ The code for translating a variable is shown in Figure \ref{fig:Compiler.ipynb:c
                  xleftmargin   = 0.0cm,
                  xrightmargin  = 0.0cm,
                ]{python3}
-def compile_expr(expr, st, class_name):
+def compile_expr(expr, class_name):
     match expr:
         case str(var): # expr is a variable name
-            Cmd = indent(f'iload {st[var]}')
+            Cmd = indent(f'iload {var}')
             return [Cmd], 1
         ...
 \end{minted}
@@ -176,7 +175,7 @@ We can load a constant $c$ onto the stack using the assembler command
 As we only need the room to store $c$ on the stack, we have
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_expr}(c, \mytt{st}, \mytt{name}) = 
+$\mytt{compile\_expr}(c, \mytt{name}) = 
  \bigl\langle\mytt{[}\;\; \mytt{ldc}\; c \;\mytt{]}, \; 1\bigr\rangle$ \quad
  if $c$ is a constant.
 \\[0.2cm]
@@ -195,7 +194,7 @@ The code for translating a constant is shown in Figure \ref{fig:Compiler.ipynb:c
                  xleftmargin   = 0.0cm,
                  xrightmargin  = 0.0cm,
                ]{python3}
-def compile_expr(expr, st, class_name):
+def compile_expr(expr, class_name):
     match expr:
         ...
         case 'Number', n:
@@ -228,9 +227,9 @@ follows:
 \hspace*{1.3cm}
 $
 \begin{array}[t]{cll}
-        & \mytt{compile\_expr}(\textsl{lhs}, \mytt{st}, \mytt{name}) = \pair(L_1, s_1)  \\[0.1cm]
-\wedge  & \mytt{compile\_expr}(\textsl{rhs}, \mytt{st}, \mytt{name}) = \pair(L_2, s_2)  \\[0.1cm]
-\rightarrow & \mytt{compile\_expr}(\textsl{lhs} + \textsl{rhs}, \mytt{st}, \mytt{name}) = 
+        & \mytt{compile\_expr}(\textsl{lhs}, \mytt{name}) = \pair(L_1, s_1)  \\[0.1cm]
+\wedge  & \mytt{compile\_expr}(\textsl{rhs}, \mytt{name}) = \pair(L_2, s_2)  \\[0.1cm]
+\rightarrow & \mytt{compile\_expr}(\textsl{lhs} + \textsl{rhs}, \mytt{name}) = 
             \bigl\langle L_1 + L_2 + \mytt{[}\; \mytt{iadd} \;\mytt{]}, \max(s_1, 1+s_2) \bigr\rangle.
 \end{array}$
 \\[0.2cm]
@@ -251,12 +250,12 @@ operator and the dictionary \texttt{OpToCmd} to pick the correct assembler comma
                  xleftmargin   = 0.0cm,
                  xrightmargin  = 0.0cm,
                ]{python3}
-def compile_expr(expr, st, class_name):
+def compile_expr(expr, class_name):
     match expr:
         ...
         case ('+' | '-' | '*' | '/' | '%') as op, lhs, rhs:
-            L1, sz1 = compile_expr(lhs, st, class_name)
-            L2, sz2 = compile_expr(rhs, st, class_name)
+            L1, sz1 = compile_expr(lhs, class_name)
+            L2, sz2 = compile_expr(rhs, class_name)
             OpToCmd = { '+': 'iadd', '-': 'isub', '*': 'imul',
                         '/': 'idiv', '%': 'irem' }
             Cmd     = indent(OpToCmd[op])
@@ -279,7 +278,7 @@ arguments $a_1$, $\cdots$, $a_n$.  Then there are two cases:
       \mytt{invokevirtual}.  As before, let us assume that we have
       \\[0.2cm]
       \hspace*{1.3cm}
-      $\mytt{compile\_expr}(a_i, \mytt{st}, \mytt{class\_name}) = \pair(L_i, s_i)$.
+      $\mytt{compile\_expr}(a_i, \mytt{class\_name}) = \pair(L_i, s_i)$.
       \\[0.2cm]
       This time, we have to start by putting the object \mytt{java.lang.System.out} onto the stack before we
       can evaluate any of the arguments.  Therefore, in order to calculate the stack size we now define
@@ -300,10 +299,10 @@ arguments $a_1$, $\cdots$, $a_n$.  Then there are two cases:
       \\[0.2cm]
       Then we can define the
       value of
-      $\mytt{compile\_expr}\bigl(f(a_1,\cdots,a_n), \mytt{st}, \mytt{class\_name}\bigr)$ as follows:
+      $\mytt{compile\_expr}\bigl(f(a_1,\cdots,a_n), \mytt{class\_name}\bigr)$ as follows:
       \\[0.2cm]
       \hspace*{1.3cm}
-      $\mytt{compile\_expr}\bigl(f(a_1,\cdots,a_n), \mytt{st}, \mytt{class\_name}\bigr) := \\[0.1cm]
+      $\mytt{compile\_expr}\bigl(f(a_1,\cdots,a_n), \mytt{class\_name}\bigr) := \\[0.1cm]
       \hspace*{2.8cm} \bigl\langle \mytt{[} \;\mytt{gs} \;\mytt{]} + L_1 + \cdots + L_n +
       \mytt{[} \; \mytt{invokevirtual}\; \mytt{fs} \;\mytt{]}, s\bigr\rangle$.
 
@@ -322,7 +321,7 @@ arguments $a_1$, $\cdots$, $a_n$.  Then there are two cases:
                  xleftmargin   = 0.0cm,
                  xrightmargin  = 0.0cm,
                ]{python3}
-def compile_expr(expr, st, class_name):
+def compile_expr(expr, class_name):
     match expr:
         ...
         case 'call', 'println', *args:
@@ -332,7 +331,7 @@ def compile_expr(expr, st, class_name):
             stck_size = 0
             cnt       = 0
             for arg in args:
-                L, sz_arg = compile_expr(arg, st, class_name)
+                L, sz_arg = compile_expr(arg, class_name)
                 stck_size = max(stck_size, cnt + 1 + sz_arg)
                 CmdLst   += L
                 cnt      += 1
@@ -354,7 +353,7 @@ def compile_expr(expr, st, class_name):
       of  $f(a_1, \cdots, a_n)$, let us assume that we have
       \\[0.2cm]
       \hspace*{1.3cm}
-      $\mytt{compile\_expr}(a_i, \mytt{st}, \mytt{class\_name}) = \pair(L_i, s_i)$,
+      $\mytt{compile\_expr}(a_i, \mytt{class\_name}) = \pair(L_i, s_i)$,
       \\[0.2cm]
       i.e.~the evaluation of the $i^\mathrm{th}$ argument is done by the list of assembler commands $L_i$ and
       needs a stack size of $s_i$.  As we are evaluating the arguments $a_i$ in the order from $a_1$ to $a_n$,
@@ -372,10 +371,10 @@ def compile_expr(expr, st, class_name):
       \\[0.2cm]
       Then we can define the
       value of
-      $\mytt{compile\_expr}\bigl(f(a_1,\cdots,a_n), \mytt{st}, \mytt{class\_name}\bigr)$ as follows:
+      $\mytt{compile\_expr}\bigl(f(a_1,\cdots,a_n), \mytt{class\_name}\bigr)$ as follows:
       \\[0.2cm]
       \hspace*{0.8cm}
-      $\mytt{compile\_expr}\bigl(f(a_1,\cdots,a_n), \mytt{st}, \mytt{class\_name}\bigr) := $ \\
+      $\mytt{compile\_expr}\bigl(f(a_1,\cdots,a_n), \mytt{class\_name}\bigr) := $ \\
       \hspace*{3.3cm}
       $\bigl\langle L_1 + \cdots + L_n + \mytt{[} \; \mytt{invokestatic}\; \mytt{fs} \;\mytt{]},
       \max(s,1)\bigr\rangle$.
@@ -399,7 +398,7 @@ def compile_expr(expr, st, class_name):
                  xleftmargin   = 0.0cm,
                  xrightmargin  = 0.0cm,
                ]{python3}
-def compile_expr(expr, st, class_name):
+def compile_expr(expr, class_name):
     match expr:
         ...
         case 'call', f, *args:
@@ -407,7 +406,7 @@ def compile_expr(expr, st, class_name):
             stck_size = 0
             cnt       = 0
             for arg in args:
-                L, sz_arg = compile_expr(arg, st, class_name)
+                L, sz_arg = compile_expr(arg, class_name)
                 stck_size = max(stck_size, cnt + sz_arg)
                 CmdLst   += L
                 cnt      += 1
@@ -431,7 +430,7 @@ To compile Boolean expressions we define a function
 \mytt{compile\_bool} that has the following signature:
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_bool}: \textsl{BoolExpr} \times \textsl{SymbolTable} \times \textsl{ClassName} \rightarrow 
+$\mytt{compile\_bool}: \textsl{BoolExpr} \times \textsl{ClassName} \rightarrow 
                  \bigl\langle\textsl{List}\mytt{[}\textsl{AsmCmd}\mytt{]}, \mathbb{N}\bigr\rangle.$
 \\[0.2cm]
 The interpretation of the arguments is similar to the interpretation of the arguments
@@ -480,9 +479,9 @@ should either place the number $1$ or $0$ onto the stack: If the value of \texts
 Let us assume that we have
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_expr}(\textsl{lhs}, \mytt{st}, \mytt{class\_name}) = \pair(L_1, s_1)$ \quad and \\
+$\mytt{compile\_expr}(\textsl{lhs}, \mytt{class\_name}) = \pair(L_1, s_1)$ \quad and \\
 \hspace*{1.3cm}
-$\mytt{compile\_expr}(\textsl{rhs}, \mytt{st}, \mytt{class\_name}) = \pair(L_2, s_2)$.
+$\mytt{compile\_expr}(\textsl{rhs}, \mytt{class\_name}) = \pair(L_2, s_2)$.
 \\[0.2cm]
 Then the stack size needed for evaluating the equation $\textsl{lhs}\; \mytt{==} \;\textsl{rhs}$ is given by
 the expression 
@@ -493,7 +492,7 @@ $\max(s_1, 1 + s_2)$
 and the function \mytt{compile\_bool} can be specified as follows:
 \[
    \begin{array}[t]{lcccl}
-   \textsl{compile\_bool}(\textsl{lhs}\;\mytt{==}\;\textsl{rhs}, \mytt{st}, \mytt{class\_name}) & = & 
+   \textsl{compile\_bool}(\textsl{lhs}\;\mytt{==}\;\textsl{rhs}, \mytt{class\_name}) & = & 
          \bigl\langle & \quad & L_1  \\
    &&& + & L_2 \\
    &&& + & [ \;\mytt{if\_icmpeq}\; \textsl{true} \; ]  \\
@@ -548,7 +547,7 @@ translation of equations and inequations is implemented.
                  xleftmargin   = 0.0cm,
                  xrightmargin  = 0.0cm,
                ]{python3}
-def compile_bool(expr, st, class_name):
+def compile_bool(expr, class_name):
     match expr:
         case ('==' | '!=' | '<=' | '>=' | '<' | '>') as op, lhs, rhs:
             OpToCmd = { '==': 'if_icmpeq',
@@ -558,8 +557,8 @@ def compile_bool(expr, st, class_name):
                         '<' : 'if_icmplt',
                         '>' : 'if_icmpgt'
                       }
-            L1, sz1    = compile_expr(lhs, st, class_name)
-            L2, sz2    = compile_expr(rhs, st, class_name)
+            L1, sz1    = compile_expr(lhs, class_name)
+            L2, sz2    = compile_expr(rhs, class_name)
             true_label = new_label()
             next_label = new_label()
             CmdLst     = L1 + L2
@@ -598,9 +597,9 @@ specified as follows:
 \hspace*{1.3cm}
 $
 \begin{array}[t]{cll}
-        & \mytt{compile\_bool}(\textsl{lhs}, \mytt{st}, \mytt{name}) = \pair(L_1, s_1)  \\[0.1cm]
-\wedge  & \mytt{compile\_bool}(\textsl{rhs}, \mytt{st}, \mytt{name}) = \pair(L_2, s_2)  \\[0.1cm]
-\rightarrow & \mytt{compile\_bool}(\textsl{lhs} \;\mytt{\&\&}\; \textsl{rhs}, \mytt{st}, \mytt{name}) = 
+        & \mytt{compile\_bool}(\textsl{lhs}, \mytt{name}) = \pair(L_1, s_1)  \\[0.1cm]
+\wedge  & \mytt{compile\_bool}(\textsl{rhs}, \mytt{name}) = \pair(L_2, s_2)  \\[0.1cm]
+\rightarrow & \mytt{compile\_bool}(\textsl{lhs} \;\mytt{\&\&}\; \textsl{rhs}, \mytt{name}) = 
             \bigl\langle L_1 + L_2 + \mytt{[}\; \mytt{iand} \;\mytt{]}, \max(s_1, 1+s_2) \bigr\rangle.
 \end{array}$
 \\[0.2cm]
@@ -622,13 +621,13 @@ translation of binary logical operators is implemented.
                  xleftmargin   = 0.0cm,
                  xrightmargin  = 0.0cm,
                ]{python3}
-def compile_bool(expr, st, class_name):
+def compile_bool(expr, class_name):
     match expr:
         ...
         case ('&&' | '||') as op, lhs, rhs:
             OpToCmd      = { '&&': 'iand', '||': 'ior' }
-            L1, sz1      = compile_bool(lhs, st, class_name)
-            L2, sz2      = compile_bool(rhs, st, class_name)
+            L1, sz1      = compile_bool(lhs, class_name)
+            L2, sz2      = compile_bool(rhs, class_name)
             cmd          = OpToCmd[op]
             CmdLst       = L1 + L2 + [indent(cmd)]
             return CmdLst, max(sz1, 1 + sz2)
@@ -666,12 +665,12 @@ values as $0$ and $1$, we can specify negation arithmetically as follows:
 Therefore, if we have
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_bool}(\textsl{arg}, \mytt{st}, \mytt{class\_name}) = \pair(L, s)$
+$\mytt{compile\_bool}(\textsl{arg}, \mytt{class\_name}) = \pair(L, s)$
 \\[0.2cm]
 we can define:
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_bool}(\mytt{!}\textsl{arg}, \mytt{st}, \mytt{class\_name})
+$\mytt{compile\_bool}(\mytt{!}\textsl{arg}, \mytt{class\_name})
 = \bigl\langle \mytt{[bipush 1]} + L + \mytt{[isub]}, 1 + s \bigr\rangle$.
 \\[0.2cm]
 Figure \ref{fig:Compiler.ipynb:compile:not} on page \pageref{fig:Compiler.ipynb:compile:not} shows how the
@@ -689,11 +688,11 @@ translation of the negation operator is implemented.
                  xleftmargin   = 0.0cm,
                  xrightmargin  = 0.0cm,
                ]{python3}
-def compile_bool(expr, st, class_name):
+def compile_bool(expr, class_name):
     match expr:
         ...
         case '!', arg:
-            L, sz  = compile_bool(arg, st, class_name)
+            L, sz  = compile_bool(arg, class_name)
             CmdLst = [indent('bipush 1')] + L + [indent('isub')]
             return CmdLst, sz + 1
         ...
@@ -716,7 +715,7 @@ To compile statements we define a function
 \mytt{compile\_stmnt} that has the following signature:
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_stmnt}: \textsl{Stmnt} \times \textsl{SymbolTable} \times \textsl{ClassName} \rightarrow 
+$\mytt{compile\_stmnt}: \textsl{Stmnt} \times \textsl{ClassName} \rightarrow 
                  \bigl\langle\textsl{List}\mytt{[}\textsl{AsmCmd}\mytt{]}, \mathbb{N}\bigr\rangle.$
 \\[0.2cm]
 The interpretation of the arguments is similar to the interpretation of the arguments
@@ -731,13 +730,13 @@ is translated.  The idea is to evaluate \textsl{expr}.  As a consequence of this
 \mytt{istore}. Therefore, if we have
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_expr}(\textsl{expr}, \mytt{st}, \mytt{class\_name}) = \pair(L, s)$
+$\mytt{compile\_expr}(\textsl{expr}, \mytt{class\_name}) = \pair(L, s)$
 \\[0.2cm]
 we can define:
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_stmnt}(x = \textsl{expr}, \mytt{st}, \mytt{class\_name})
-= \bigl\langle L + \mytt{[istore st[x]]}, s \bigr\rangle $.
+$\mytt{compile\_stmnt}(x = \textsl{expr}, \mytt{class\_name})
+= \bigl\langle L + \mytt{[istore }x\mytt{]}, s \bigr\rangle $.
 \\[0.2cm]
 Figure \ref{fig:Compiler.ipynb:compile:assign} on page \pageref{fig:Compiler.ipynb:compile:assign} shows how the
 translation of an assignment is implemented.
@@ -755,11 +754,11 @@ translation of an assignment is implemented.
                  xleftmargin   = 0.0cm,
                  xrightmargin  = 0.0cm,
                ]{python3}
-def compile_stmnt(stmnt, st, class_name):
+def compile_stmnt(stmnt, class_name):
     match stmnt:
         case '=', var, expr:
-            CmdLst, sz = compile_expr(expr, st, class_name)
-            CmdLst    += [indent(f'istore {st[var]}')]
+            CmdLst, sz = compile_expr(expr, class_name)
+            CmdLst    += [indent(f'istore {var}')]
             return CmdLst, sz
         ...
 \end{minted}
@@ -778,17 +777,17 @@ Obviously, we first have to translate the Boolean expression \textsl{bool\_expr}
 If we have
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_bool}(\textsl{bool\_expr}, \mytt{st}, \mytt{class\_name}) = \pair(L_1, s_1)$
+$\mytt{compile\_bool}(\textsl{bool\_expr}, \mytt{class\_name}) = \pair(L_1, s_1)$
 \\[0.2cm]
 and, furthermore, 
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_stmnt}(\textsl{stmnt}, \mytt{st}, \mytt{class\_name}) = \pair(L_2, s_2)$,
+$\mytt{compile\_stmnt}(\textsl{stmnt}, \mytt{class\_name}) = \pair(L_2, s_2)$,
 \\[0.2cm]
 then we can define:
 \[
    \begin{array}[t]{lcccl}
-   \textsl{compile\_stmnt}\bigl(\mytt{if}\; (\textsl{expr})\;\textsl{stmnt}, \mytt{st}, \mytt{class\_name}\bigr) & = & \bigl\langle & & L_1  \\
+   \textsl{compile\_stmnt}\bigl(\mytt{if}\; (\textsl{expr})\;\textsl{stmnt}, \mytt{class\_name}\bigr) & = & \bigl\langle & & L_1  \\
    &&& + & [\;\mytt{ifeq}\;\textsl{else}\;] \\
    &&& + & L_2 \\
    &&& + & [\;\textsl{else}\mytt{:}\;], \qquad \max(s_1, s_2) \bigr\rangle        
@@ -805,16 +804,16 @@ The translation of a branching command of the form
 \[ \mytt{if}\; (\textsl{bool\_expr})\; \textsl{stmnt}_1\; \mytt{else}\; \textsl{stmnt}_2 \]
 is similar.  Let us assume that we have the following:
 \begin{enumerate}
-\item $\mytt{compile\_bool}(\textsl{bool\_expr}, \mytt{st}, \mytt{class\_name}) = \pair(L_1, s_1)$
-\item $\mytt{compile\_stmnt}(\textsl{stmnt}_1, \mytt{st}, \mytt{class\_name}) = \pair(L_2, s_2)$, and
-\item $\mytt{compile\_stmnt}(\textsl{stmnt}_2, \mytt{st}, \mytt{class\_name}) = \pair(L_3, s_3)$.
+\item $\mytt{compile\_bool}(\textsl{bool\_expr}, \mytt{class\_name}) = \pair(L_1, s_1)$
+\item $\mytt{compile\_stmnt}(\textsl{stmnt}_1, \mytt{class\_name}) = \pair(L_2, s_2)$, and
+\item $\mytt{compile\_stmnt}(\textsl{stmnt}_2, \mytt{class\_name}) = \pair(L_3, s_3)$.
 \end{enumerate}
 Then we define:
 \pagebreak
 
 \hspace*{0.0cm}
 $ \textsl{compile\_stmnt}\bigl(\mytt{if}\;
-     (\textsl{bool\_expr})\;\textsl{stmnt}_1\;\mytt{else}\;\textsl{stmnt}_2, \mytt{st},
+     (\textsl{bool\_expr})\;\textsl{stmnt}_1\;\mytt{else}\;\textsl{stmnt}_2,
      \mytt{class\_name}\bigr) \; = $
 \\[0.2cm]
 \hspace*{1.3cm}
@@ -842,20 +841,20 @@ translation of branching statements is implemented.
                  xleftmargin   = 0.0cm,
                  xrightmargin  = 0.0cm,
                ]{python3}
-def compile_stmnt(stmnt, st, class_name):
+def compile_stmnt(stmnt, class_name):
     match stmnt:
         ...
         case 'if', expr, sub_stmnt:
-            L1, sz1    = compile_bool(expr, st, class_name)
-            L2, sz2    = compile_stmnt(sub_stmnt, st, class_name)
+            L1, sz1    = compile_bool(expr, class_name)
+            L2, sz2    = compile_stmnt(sub_stmnt, class_name)
             else_label = new_label()
             lbl_stmnt  = ' ' * 4 + else_label + ':'
             CmdLst = L1 + [indent(f'ifeq {else_label}')] + L2 + [lbl_stmnt]
             return CmdLst, max(sz1, sz2)
         case 'if-else', expr, then_stmnt, else_stmnt:
-            L1, sz1    = compile_bool(expr, st, class_name)
-            L2, sz2    = compile_stmnt(then_stmnt, st, class_name)
-            L3, sz3    = compile_stmnt(else_stmnt, st, class_name)
+            L1, sz1    = compile_bool(expr, class_name)
+            L2, sz2    = compile_stmnt(then_stmnt, class_name)
+            L3, sz3    = compile_stmnt(else_stmnt, class_name)
             else_label = new_label()
             next_label = new_label()
             if_stmnt   = indent(f'ifeq {else_label}')
@@ -878,19 +877,19 @@ If we want to translate a \mytt{while} loop of the form
 we recursively compute
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_bool}(\textsl{cond}, \mytt{st}, \mytt{class\_name}) = \pair(L_1, s_1)$
+$\mytt{compile\_bool}(\textsl{cond}, \mytt{class\_name}) = \pair(L_1, s_1)$
 \\[0.2cm]
 and
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_stmnt}(\textsl{stmnt}, \mytt{st}, \mytt{class\_name}) = \pair(L_2, s_2)$,
+$\mytt{compile\_stmnt}(\textsl{stmnt}, \mytt{class\_name}) = \pair(L_2, s_2)$,
 \\[0.2cm]
 Then we can define
 \\[0.2cm]
 \hspace*{0.3cm}
 $
    \begin{array}[t]{lcccl}
-     \textsl{compile\_stmnt}\bigl(\mytt{while}\; (\textsl{cond})\;\textsl{stmnt}, \mytt{st}, \mytt{class\_name}\bigr)
+     \textsl{compile\_stmnt}\bigl(\mytt{while}\; (\textsl{cond})\;\textsl{stmnt}, \mytt{class\_name}\bigr)
      & = & \bigl\langle & & [ \textsl{loop}:]  \\
    &&& + & L_1 \\
    &&& + & [\;\mytt{ifeq}\;\textsl{next}\;] \\
@@ -915,12 +914,12 @@ translation of a loop is implemented.
                  xleftmargin   = 0.0cm,
                  xrightmargin  = 0.0cm,
                ]{python3}
-def compile_stmnt(stmnt, st, class_name):
+def compile_stmnt(stmnt, class_name):
     match stmnt:
         ...
         case 'while', expr, body_stmnt:
-            L1, sz1    = compile_bool(expr, st, class_name)
-            L2, sz2    = compile_stmnt(body_stmnt, st, class_name)
+            L1, sz1    = compile_bool(expr, class_name)
+            L2, sz2    = compile_stmnt(body_stmnt, class_name)
             loop_label = new_label()
             next_label = new_label()
             if_stmnt   = indent(f'ifeq {next_label}')
@@ -946,11 +945,11 @@ $\mytt{return}\; \textsl{expr} \mytt{;}$
 we first have to translate the expression \textsl{expr}.  Assume that
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_expr}(\textsl{expr}, \mytt{st}, \mytt{class\_name}) = \pair(L, s)$.
+$\mytt{compile\_expr}(\textsl{expr}, \mytt{class\_name}) = \pair(L, s)$.
 \\[0.2cm]
 Then we can define
 \\[0.2cm]\hspace*{1.3cm}
-$\mytt{compile\_stmnt}(\mytt{return}\; \textsl{expr} \mytt{;}, \mytt{st}, \mytt{class\_name}) =
+$\mytt{compile\_stmnt}(\mytt{return}\; \textsl{expr} \mytt{;}, \mytt{class\_name}) =
  \bigl\langle L + [\mytt{ireturn}], s \bigr\rangle$.
 \\[0.2cm]
 Figure \ref{fig:Compiler.ipynb:compile:return} on page \pageref{fig:Compiler.ipynb:compile:return} shows how a
@@ -968,11 +967,11 @@ return statement is translated.
                  xleftmargin   = 0.0cm,
                  xrightmargin  = 0.0cm,
                ]{python3}
-def compile_stmnt(stmnt, st, class_name):
+def compile_stmnt(stmnt, class_name):
     match stmnt:
         ...
         case 'return', expr:
-            CmdLst, sz = compile_expr(expr, st, class_name)
+            CmdLst, sz = compile_expr(expr, class_name)
             CmdLst    += [indent('ireturn')]
             return CmdLst, sz
         ...
@@ -988,14 +987,14 @@ The translation of a block statement of the form
 proceeds by translating the statements $\textsl{stmnt}_i$ separately.  Assume that
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_stmnt}(\textsl{stmnt}_i, \mytt{st}, \mytt{class\_name}) = \pair(L_i, s_i)$
+$\mytt{compile\_stmnt}(\textsl{stmnt}_i, \mytt{class\_name}) = \pair(L_i, s_i)$
 \quad for $i=1,\cdots,n$.
 \\[0.2cm]
 Then we define
 \[
   \begin{array}{l}
      \textsl{compile\_stmnt}\bigl(\mytt{\{} \textsl{stmnt}_1\mytt{;}\; \cdots\; \textsl{stmnt}_n\mytt{;} \mytt{\}},
-     \mytt{st}, \mytt{class\_name}\bigr) := \\[0.2cm]
+     \mytt{class\_name}\bigr) := \\[0.2cm]
      \hspace*{1.3cm} \bigl\langle L_1 + \cdots + L_n, \max(s_1, \cdots, s_n) \bigr\rangle.
   \end{array}
 \]
@@ -1014,14 +1013,14 @@ translation of a block statement is implemented.
                  xleftmargin   = 0.0cm,
                  xrightmargin  = 0.0cm,
                ]{python3}
-def compile_stmnt(stmnt, st, class_name):
+def compile_stmnt(stmnt, class_name):
     match stmnt:
         ...
         case '.', *stmnt_lst:
             CmdLst = []
             size   = 0
             for s in stmnt_lst:
-                L, sz = compile_stmnt(s, st, class_name)
+                L, sz = compile_stmnt(s, class_name)
                 CmdLst += L
                 size   = max(size, sz)
             return CmdLst, size
@@ -1045,8 +1044,8 @@ At present, the only expression whose evaluation does not create a value is an i
 Therefore, we have
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_stmnt}(\textsl{expr}\mytt{;}, \mytt{st}, \mytt{class\_name})
-=  \mytt{compile\_expr}(\textsl{expr}, \mytt{st}, \mytt{class\_name})$.
+$\mytt{compile\_stmnt}(\textsl{expr}\mytt{;}, \mytt{class\_name})
+=  \mytt{compile\_expr}(\textsl{expr}, \mytt{class\_name})$.
 \\[0.2cm]
 Figure \ref{fig:Compiler.ipynb:compile:expr_stmnt} on page \pageref{fig:Compiler.ipynb:compile:expr_stmnt} shows how the
 translation of an expression statement is implemented.
@@ -1063,11 +1062,11 @@ translation of an expression statement is implemented.
                  xleftmargin   = 0.0cm,
                  xrightmargin  = 0.0cm,
                ]{python3}
-def compile_stmnt(stmnt, st, class_name):
+def compile_stmnt(stmnt, class_name):
     match stmnt:
         ...
         case _: # it must be an expression statement
-            return compile_expr(stmnt, st, class_name)
+            return compile_expr(stmnt, class_name)
 \end{minted}
 \vspace*{-0.3cm}
 \caption{Translation of an expression statement.}
@@ -1095,30 +1094,26 @@ def compile_fct(fct_def, class_name):
     _, *parameters = parameters
     _, *variables  = variables
     _, *stmnts     = stmnts
-    m   = len(parameters)
-    n   = len(variables)
-    st  = {}
-    cnt = 0
-    for var in parameters + variables:
-        st[var] = cnt
-        cnt    += 1
+    if name == 'main':
+        parameters = ['args']
     CmdLst = []
     size   = 0
     for stmnt in stmnts:
-        L, sz = compile_stmnt(stmnt, st, class_name)
+        L, sz = compile_stmnt(stmnt, class_name)
         CmdLst += L
         size = max(size, sz)
-    limit_locals = f'.limit locals {m+n}'
+    locals_decl  = '.locals ' + ', '.join(parameters + variables)
     limit_stack  = f'.limit stack  {size}'
     return_stmnt = indent('return')
     if name != 'main':
+        m      = len(parameters)
         method = f'.method public static {name}({int_params(m)}) int'
-        CmdLst = [method, limit_locals, limit_stack] + CmdLst + \
+        CmdLst = [method, locals_decl, limit_stack] + CmdLst + \
                  ['.end method']
         return CmdLst, size
     else:
         method = '.method public static main(java.lang.String[]) void'
-        CmdLst = [method, limit_locals, limit_stack] + CmdLst + \
+        CmdLst = [method, locals_decl, limit_stack] + CmdLst + \
                  [return_stmnt, '.end method']
         return CmdLst, size
 \end{minted}
@@ -1146,7 +1141,7 @@ are two cases.
                       escapeinside  = ||,
                     ]{text}
 .method public static main(java.lang.String[]) void
-.limit locals |$l$|
+.locals args, |$v_1$|, |$\cdots$|, |$v_k$|
 .limit stack |$s$|
    |$s_1$|
    |$\vdots$|
@@ -1155,8 +1150,10 @@ are two cases.
 .end method
       \end{minted}
 
-       Here $l$ is the number of all variables used by the function \mytt{main}, while $s$ is the maximum
-       height of the stack.
+       Here $v_1$, $\cdots$, $v_k$ are the variables declared in the function \mytt{main}, while $s$ is the
+       maximum height of the stack.  In \textsl{Java}, the method \mytt{main} has one parameter, the array of
+       command line arguments.  Since the parameters of a method are its first local variables, this array is
+       the local variable $0$, which is named \mytt{args}.
        Finally,  $s_1$, $\cdots$, $s_n$ are the assembler commands that result from translating the block
        inside the function.
 
@@ -1172,21 +1169,21 @@ are two cases.
                       escapeinside  = ||,
                     ]{text}
 .method public static |$f$|(int, |$\cdots$|, int) int
-.limit locals |$l$|
+.locals |$p_1$|, |$\cdots$|, |$p_m$|, |$v_1$|, |$\cdots$|, |$v_k$|
 .limit stack |$s$|
     |$s_1$|
     |$\vdots$|
     |$s_n$|
 .end method
       \end{minted}
-       
+
        Here $f$ is the name of the function.  The signature of $f$ is a string of the form
        \\[0.2cm]
        \hspace*{1.3cm}
        $f(\underbrace{\mytt{int},\cdots,\mytt{int}}_{m})\;\mytt{int}$
        \\[0.2cm]
-       where $m$ is the number of the parameters.  Furthermore, 
-       $l$ is the number of all local variables and  $s$
+       where $m$ is the number of the parameters.  Furthermore, $p_1$, $\cdots$, $p_m$ are the parameters
+       and $v_1$, $\cdots$, $v_k$ are the variables declared in the function, while $s$
        is the maximum height of the stack.  Finally,
        $s_1$, $\cdots$, $s_n$ are the assembler commands that result from translating the block inside the function.
 \end{enumerate}
@@ -1209,21 +1206,25 @@ We proceed to discuss the implementation shown in Figure \ref{fig:Compiler.ipynb
       \end{enumerate}
 \item Initially, the parameters, variables, and statements are stored as nested tuples.
       In lines 5--7 these nested tuples are transformed into proper lists.
-\item $m$ is the number of parameters. 
-\item $n$ is the number of local variables. 
-\item The \mytt{for} loop in line 12--14 initializes the symbol table \mytt{st}.  The parameters occupy the
-      first positions of the local variable frame and the local variables follow the parameters.
-      Given a parameter or local variable $x$, the expression \mytt{st[$x$]}
-      returns the position in the local variable frame where the parameter or variable is stored.
-\item The \mytt{for} loop in line 17--20 translates the statements in the body of the function one by one.
+\item If the function is the function \mytt{main}, lines 8 and 9 replace its list of parameters with the list
+      \mytt{['args']}:  The function \mytt{main} is translated into the method
+      \\[0.2cm]
+      \hspace*{1.3cm}
+      \mytt{main(java.lang.String[]) void},
+      \\[0.2cm]
+      whose only parameter is the array \mytt{args} of command line arguments.
+\item The \mytt{for} loop in lines 12--15 translates the statements in the body of the function one by one.
   Furthermore, it computes the size of the stack that is needed.
-\item Line 21 declares the size of the local variable frame.  The pseudo-command \mytt{.limit locals}
-  reserves memory for the parameters and the local variables.
-\item Line 22 declares the size of the stack needed by the function.
-\item Line 23 creates the command \mytt{return} that has to terminate the function \mytt{main}, since this
+\item Line 16 creates the directive \mytt{.locals} that declares the names of the parameters and of the local
+  variables.  \simtextsc{Pytunia} numbers these names in the order in which they are listed:  The parameters
+  occupy the first positions of the local variable frame and the local variables follow the parameters.  As the
+  directive \mytt{.locals} declares all variables, it also reserves memory for them in the local variable frame.
+\item Line 17 declares the size of the stack needed by the function.
+\item Line 18 creates the command \mytt{return} that has to terminate the function \mytt{main}, since this
   function does not return a value.
 \item Depending on whether the function that is compiled is the function \mytt{main} or not,
-  the correct code is returned.
+  the correct code is returned.  If the function is not \mytt{main}, line 20 computes the number $m$ of its
+  parameters, which is needed for its signature.
 \end{enumerate}
 
 \subsection{Compiling a Program}
@@ -1372,12 +1373,12 @@ we get the program that is shown in Figure \ref{fig:MySum.jas} on page \pageref{
 .end method
 
 .method public static sum(int) int
-.limit locals 2
+.locals n, s
 .limit stack  2
         ldc 0
-        istore 1
+        istore s
     l3:
-        iload 0
+        iload n
         ldc 0
         if_icmpne l1
         bipush 0
@@ -1386,22 +1387,22 @@ we get the program that is shown in Figure \ref{fig:MySum.jas} on page \pageref{
         bipush 1
     l2:
         ifeq l4
-        iload 1
-        iload 0
+        iload s
+        iload n
         iadd
-        istore 1
-        iload 0
+        istore s
+        iload n
         ldc 1
         isub
-        istore 0
+        istore n
         goto l3
     l4:
-        iload 1
+        iload s
         ireturn
 .end method
 
 .method public static main(java.lang.String[]) void
-.limit locals 1
+.locals args, n
 .limit stack  2
         ...
 .end method

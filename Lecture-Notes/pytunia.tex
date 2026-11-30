@@ -1046,7 +1046,121 @@ finish:
 \item The declaration in line 40 terminates the definition of the method \texttt{sum}.
 \end{enumerate}
 
-\subsection{The Simulator \texorpdfstring{\simtextsc{Pytunium}}{Pytunium}}
+\section{\texorpdfstring{\simtextsc{Pytunia}}{Pytunia} as a Symbolic Assembler}
+\label{sec:symbolic-assembler}
+In the program \texttt{Sum.jas} shown in Figure \ref{fig:Sum.jas} on page \pageref{fig:Sum.jas}, the local
+variables are referred to by their numbers:  The instruction \texttt{iload 0} pushes the variable $n$ and the
+instruction \texttt{istore 1} stores a value in the variable $s$.  A program that is written in this way is hard to
+read and it is easy to confuse the numbers.  This is why the program in Figure \ref{fig:Sum.jas} needs comments that
+explain which number stands for which variable.  An assembler that enables us to refer to locations in memory by
+names is called a \blue{symbolic assembler}\index{symbolic assembler}.  We have already used one feature of a
+symbolic assembler:  The labels \texttt{loop} and \texttt{finish} are names for the positions of instructions, and
+the assembler computes the distances that the jump instructions have to jump.  \simtextsc{Pytunia} also provides
+names for local variables.\footnote{
+  This is an extension of \simtextsc{Pytunia} that is available since version 0.7.  The assembler
+  \simtextsc{Jasmin}, which \simtextsc{Pytunia} is based on, has no names for local variables.}
+Instead of using the directive \texttt{\green{.limit locals}}, a method can declare the names of its local variables
+with the directive \texttt{\green{.locals}}.  For example, the directive
+\\[0.2cm]
+\hspace*{1.3cm}
+\texttt{\green{.locals} n, s}
+\\[0.2cm]
+declares two local variables with the names \texttt{n} and \texttt{s}.  These names can then be used instead of
+the numbers in the instructions that access a local variable.  For example, if \texttt{n} is the first local
+variable, then \texttt{iload n} is the same instruction as \texttt{iload 0}.  Figure \ref{fig:SumSymbolic.jas} on
+page \pageref{fig:SumSymbolic.jas} shows the program
+\href{https://github.com/karlstroetmann/Formal-Languages/tree/master/Python/Chapter-12/SumSymbolic.jas}{\texttt{SumSymbolic.jas}},
+which is the program \texttt{Sum.jas} written with names.  Apart from the name of the class, only line 9, line 21,
+and the operands of the instructions \texttt{iload} and \texttt{istore} have changed.  As the names explain
+themselves, the comments that explain the numbers are no longer needed.
+
+\begin{figure}[!ht]
+  \centering
+\begin{minted}[ frame         = lines,
+                framesep      = 0.3cm,
+                firstnumber   = 1,
+                bgcolor       = sepia,
+                labelposition = bottomline,
+                numbers       = left,
+                numbersep     = 0.3cm,
+                xleftmargin   = 0.0cm,
+                xrightmargin  = 0.0cm,
+              ]{pytunia_lexer.py:PytuniaLexer}
+.class public SumSymbolic
+.super java.lang.Object
+
+.method public <init>() void
+    ...
+.end method
+
+.method public static main(java.lang.String[]) void
+    .locals args
+    .limit stack  3
+    getstatic     java.lang.System.out java.io.PrintStream
+    ldc           6
+    dup
+    imul
+    invokestatic  SumSymbolic.sum(int) int
+    invokevirtual java.io.PrintStream.println(int) void
+    return
+.end method
+
+.method public static sum(int) int
+    .locals n, s
+    .limit stack  2
+    ldc    0
+    istore s            ; s = 0;
+loop:
+    iload  n
+    ifeq   finish       ; if (n == 0) goto finish;
+    iload  s
+    iload  n
+    iadd
+    istore s            ; s = s + n;
+    iload  n
+    ldc    1
+    isub
+    istore n            ; n = n - 1;
+    goto   loop
+finish:
+    iload  s
+    ireturn             ; return s;
+.end method
+\end{minted}
+\vspace*{-0.3cm}
+\caption{The program \texttt{Sum.jas} written with names for the local variables.}
+\label{fig:SumSymbolic.jas}
+\end{figure}
+
+\noindent
+The directive \texttt{\green{.locals}} obeys the following rules:
+\begin{enumerate}
+\item The names stand for the local variables $0$, $1$, $2$, $\cdots$ in the order in which they are listed.  As the
+      arguments of a method are its first local variables, the names of the parameters have to come first.
+      In line 21, \texttt{n} is the name of the parameter of the method \texttt{sum} and therefore denotes the local
+      variable $0$, while \texttt{s} denotes the local variable $1$.  In line 9, \texttt{args} is the name of the
+      parameter of the method \texttt{main}, i.e.~of the array of strings that is passed to \texttt{main}.
+      Although \texttt{main} never uses this parameter, it has to be declared, since the \textsl{Java} virtual
+      machine needs a cell for it.
+\item The number of names is the number of local variables.  Therefore, the directive \texttt{\green{.locals}}
+      replaces the directive \texttt{\green{.limit locals}}:  A method either uses \texttt{\green{.locals}} or
+      \texttt{\green{.limit locals}}, but not both.
+\item A name can be used in every instruction that expects the number of a local variable, e.g.~in
+      \texttt{iload}, \texttt{istore}, and \texttt{aload}.  The numbers can still be used as well.
+\item A name is written like an identifier in \textsl{Java}:  It consists of letters, digits, and the characters
+      ``\texttt{\_}'' and ``\texttt{\$}'', and it does not start with a digit.  A name is only known in the method
+      that declares it.  Like a label, it can be used in the whole method, even before the directive
+      \texttt{\green{.locals}}.
+\end{enumerate}
+The \textsl{Java} virtual machine knows nothing about these names.  When \simtextsc{Pytunia} translates a
+method, it maintains a table that maps every name to its number, and it replaces every name with its number.
+Therefore, apart from the name of the class, the class file that \simtextsc{Pytunia} generates from the file
+\texttt{SumSymbolic.jas} is exactly the same as the class file that is generated from the file \texttt{Sum.jas}.
+In Chapter \ref{chapter:compiler} we will see that names also make it easier to generate assembler code:  The
+compiler developed there refers to the variables of a program by their names and leaves it to
+\simtextsc{Pytunia} to compute their numbers.
+
+\section{The Simulator \texorpdfstring{\simtextsc{Pytunium}}{Pytunium}}
 It is easier to understand an assembler program if we can watch it while it is executed.  The program
 \href{https://github.com/karlstroetmann/pytunium}{\simtextsc{Pytunium}}\index{Pytunium@\simtextsc{Pytunium}}
 is a simulator for the assembler programs of this chapter and the next one.  It executes a program instruction
@@ -1056,7 +1170,9 @@ by instruction and shows three columns:
 \item The second column shows the stack.  The cell that the stack pointer \texttt{SP} points to and the cell
       that the register \texttt{LV} points to are highlighted, and every stack frame is marked with the name of
       its method.  Besides the arguments and the local variables of a method, its stack frame contains two
-      cells that hold the return address and the value of \texttt{LV} in the calling method.
+      cells that hold the return address and the value of \texttt{LV} in the calling method.  If a method
+      declares the names of its local variables with the directive \texttt{\green{.locals}}, these names are shown
+      next to the cells of the local variables.
 \item The third column is a working area that shows what the current instruction does.  For example, if this
       instruction is \texttt{iadd}, the two numbers on top of the stack move into the working area, their sum
       is computed, and the sum moves back onto the stack.
@@ -1064,7 +1180,7 @@ by instruction and shows three columns:
 The button \emph{Step} executes a single instruction, \emph{Step Over} executes a complete method call, and
 \emph{Step Out} executes the rest of the current method, while \emph{Play} runs the program as an animation.
 Furthermore, \simtextsc{Pytunium} reports when a program uses more cells of the stack or more local variables
-than it has declared with the directive \texttt{\green{.limit}}.
+than it has declared with the directives \texttt{\green{.limit}} and \texttt{\green{.locals}}.
 
 \simtextsc{Pytunium} is a \textsl{Python} program that can be installed with the following command:
 \\[0.2cm]
