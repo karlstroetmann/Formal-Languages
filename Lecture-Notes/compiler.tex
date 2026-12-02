@@ -168,13 +168,6 @@ line numbers of the file.  We start with the definitions of the terminals at the
 
     NUMBER: /0|[1-9][0-9]*/;
 
-    EQ : "==";
-    NE : "!=";
-    LE : "<=";
-    GE : ">=";
-    AND: "&&";
-    OR : "||";
-
     COMMENT: /\/\*(.|\n)*?\*\//
            | /\/\/[^\n]*/
            ;
@@ -186,7 +179,7 @@ line numbers of the file.  We start with the definitions of the terminals at the
     %ignore /[ \t\r\n]+/;
 \end{minted}
 \vspace*{-0.3cm}
-\caption{The scanner for \textsl{Integer}-\mytt{C}:  lines 42--61 of the file \mytt{compiler.lark}.}
+\caption{The scanner for \textsl{Integer}-\mytt{C}:  lines 42--54 of the file \mytt{compiler.lark}.}
 \label{fig:Compiler.ipynb:lex}
 \end{figure}
 
@@ -196,21 +189,16 @@ scanner.
 \begin{enumerate}
 \item Line 44 defines the token \mytt{NUMBER}, which specifies a natural number.  In \simtextsc{Larkita}, a regular
       expression is enclosed in forward slashes.
-\item Lines 46--51 define the tokens for those operators that consist of more than one character.  Strictly
-      speaking, these definitions are not necessary: A string that occurs literally inside a grammar rule, for
-      example \quoted{==}, is automatically turned into an \blue{anonymous terminal}.  However, the name that
-      \simtextsc{Larkita} generates for an anonymous terminal built from a symbol like \quoted{==} has the form
-      \mytt{\_\_ANON\_1}, and such a name is of little help when we inspect the token stream.  If a terminal with
-      the same definition has been declared explicitly, \simtextsc{Larkita} uses this terminal instead of creating
-      an anonymous one.  Hence, these declarations only serve to give the tokens readable names.  Note that a
-      terminal that is defined by a string needs no escaping: We can simply write \quoted{||}.  Furthermore,
-      \simtextsc{Larkita} prefers longer strings, so \quoted{!=} is preferred over \quoted{!} and \quoted{<=} is
-      preferred over \quoted{<}.
-
-      The operators that consist of a single character need no declaration at all:  \simtextsc{Larkita} gives
-      the corresponding anonymous terminals names like \mytt{PLUS}, \mytt{LPAR}, or \mytt{SEMICOLON}.
+\item The operators need no definitions:  A string that occurs literally inside a grammar rule, for example
+      \quoted{==}, is automatically turned into an \blue{anonymous terminal}.  \simtextsc{Larkita} names these
+      terminals itself:  The terminal of a single character gets a name like \mytt{PLUS}, \mytt{LPAR}, or
+      \mytt{SEMICOLON}, and the terminal of a keyword like \quoted{while} is called \mytt{WHILE}.  A symbol like
+      \quoted{==} is the name of its own terminal, i.e.~the type of its tokens is the string \quoted{==},
+      including the quotes.  These names show up when we inspect the token stream.  Note that a string needs no
+      escaping:  We can simply write \quoted{||}.  Furthermore, \simtextsc{Larkita} prefers longer strings, so
+      \quoted{!=} is preferred over \quoted{!} and \quoted{<=} is preferred over \quoted{<}.
 \item Our version of \texttt{C} supports both single-line comments and multi-line comments.  These are
-      defined by the token \mytt{COMMENT} in lines 53--55, which shows that a terminal can be defined as an
+      defined by the token \mytt{COMMENT} in lines 46--48, which shows that a terminal can be defined as an
       alternative of several regular expressions.
       \begin{enumerate}[(a)]
       \item Multi-line comments start with the string \quoted{/*} and end with the string \quoted{*/}.
@@ -224,11 +212,11 @@ scanner.
       \end{enumerate}
       As the forward slash is the delimiter of a regular expression in \simtextsc{Larkita}, every occurrence of
       the character \quoted{/} inside a regular expression has to be escaped as \quoted{\symbol{92}/}.
-      The directive \mytt{\%ignore} in line 57 tells the scanner to discard all comments, so that they never
+      The directive \mytt{\%ignore} in line 50 tells the scanner to discard all comments, so that they never
       show up in the token stream.
 \item The most interesting aspect is the implementation of keywords like \quoted{while} or \quoted{return}.
       Syntactically, all keywords are identifiers, i.e.~they are also matched by the regular expression defining
-      the token \mytt{NAME} in line 59.  In the grammar of Figure \ref{fig:compiler.ebnf}, this token has been
+      the token \mytt{NAME} in line 52.  In the grammar of Figure \ref{fig:compiler.ebnf}, this token has been
       called \simtextsc{Id}.  \simtextsc{Larkita} deals with keywords automatically:  If a string terminal
       like \quoted{if} is also matched by the regular expression of another terminal, then \simtextsc{Larkita}
       first scans a \mytt{NAME} and afterwards checks whether the resulting string is one of the keywords.  If
@@ -236,7 +224,7 @@ scanner.
       \mytt{iffy} is scanned as a single \mytt{NAME} and not as the keyword \mytt{if} followed by the
       identifier \mytt{fy}.  Therefore, the keywords do not need to be declared as tokens.  They are simply
       written as strings inside the grammar rules.
-\item Finally, line 61 specifies that white space is ignored.  \simtextsc{Larkita} keeps track of line numbers
+\item Finally, line 54 specifies that white space is ignored.  \simtextsc{Larkita} keeps track of line numbers
       and column numbers on its own:  every token $t$ provides the attributes \mytt{t.line} and \mytt{t.column},
       which are used in error messages.
 \end{enumerate}
