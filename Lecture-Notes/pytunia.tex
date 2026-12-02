@@ -101,12 +101,6 @@ hardware platforms that support \textsl{Java}.
 .class public Hello
 .super java.lang.Object
 
-.method public <init>() void
-    aload 0
-    invokenonvirtual java.lang.Object.<init>() void
-    return
-.end method
-
 .method public static main(java.lang.String[]) void
     .limit locals 1
     .limit stack  2
@@ -149,29 +143,9 @@ We discuss this program line by line.
       instead of the character ``\texttt{.}'', i.e.~the class file contains the name
       ``\texttt{java/lang/Object}''.  \simtextsc{Pytunia} accepts both notations, since it replaces
       every ``\texttt{.}'' in a class name by ``\texttt{/}''.
-\item The lines 4 -- 8 initialize the program.  This code is always the same and corresponds to a
-  constructor for the class \texttt{Hello}.  It is equivalent to the following \textsl{Java} code:
-
-\begin{minted}[ frame         = lines, 
-                framesep      = 0.3cm, 
-                firstnumber   = 1,
-                bgcolor       = sepia,
-                labelposition = bottomline,
-                numbers       = left,
-                numbersep     = 0.3cm,
-                xleftmargin   = 0.8cm,
-                xrightmargin  = 0.8cm,
-              ]{java}
-  public Hello() {
-      super(); // Calls the constructor of java.lang.Object
-  }
-\end{minted}
-
-      As this code is copied verbatim to the beginning 
-      of every class file, we will not discuss it further. 
-\item The lines 10 -- 17 define the method \texttt{main} that does the actual work.
+\item The lines 4 -- 11 define the method \texttt{main} that does the actual work.
   \begin{enumerate}[(a)]
-  \item Line 10 uses the directive ``\texttt{\green{.method}}'' to declare the name of the method and its
+  \item Line 4 uses the directive ``\texttt{\green{.method}}'' to declare the name of the method and its
         signature.  The string 
         \\[0.2cm]
         \hspace*{1.3cm}
@@ -184,7 +158,7 @@ We discuss this program line by line.
         closing parenthesis.\footnote{
           \simtextsc{Pytunia} also accepts the notation that is used inside class files.  This notation is
           discussed on page \pageref{jvm-descriptors}.}
-  \item Line 11 uses the directive ``\texttt{\green{.limit locals}}'' to specify the number of local variables 
+  \item Line 5 uses the directive ``\texttt{\green{.limit locals}}'' to specify the number of local variables
         used by the method \texttt{main}.  In this case, there is just one local variable.  This variable
         corresponds to the parameter of the method main.  The assembler file shown in Figure
         \ref{fig:Hello.jas} on page \pageref{fig:Hello.jas} corresponds to the \textsl{Java} code
@@ -223,7 +197,7 @@ We discuss this program line by line.
           In reality, all real processors make use of registers.  However, it is possible 
           to simulate a stack machine using a real processor and that is what is done in the Java
           virtual machine.}.
-        Line 12 uses the directive
+        Line 6 uses the directive
         \\[0.2cm]
         \hspace*{1.3cm}
         ``\texttt{\green{.limit stack}}''
@@ -231,27 +205,37 @@ We discuss this program line by line.
         to specify the maximal height of the
         stack.  In this case, the stack is allowed to contain a maximum of two objects.  It is easy
         to see that we indeed never place more than two objects onto the stack, since the command
-        \texttt{getstatic} in line 13 pushes the object 
+        \texttt{getstatic} in line 7 pushes the object
         \\[0.2cm]
         \hspace*{1.3cm}
         \texttt{java.lang.System.out}
         \\[0.2cm]
         onto the stack.  This is an object of class ``\texttt{java.io.PrintStream}''.
-        Then, the command \texttt{ldc} in line 14 pushes a reference to the string ``\texttt{Hello World!}'' onto the stack.
+        Then, the command \texttt{ldc} in line 8 pushes a reference to the string ``\texttt{Hello World!}'' onto the stack.
         The other instructions do not push anything onto the stack.
-  \item Line 15 calls the method \texttt{println} of the class ``\texttt{java.io.PrintStream}''.
+  \item Line 9 calls the method \texttt{println} of the class ``\texttt{java.io.PrintStream}''.
         Therefore, we first have to put an object of this class onto the stack.  This object is the object
         \texttt{java.lang.System.out} that was  pushed on the stack using the method \texttt{getstatic} in
-        line 13.
+        line 7.
 
-        Line 15 also specifies that \texttt{println} takes one argument of
+        Line 9 also specifies that \texttt{println} takes one argument of
         type \texttt{java.lang.String} and that it returns \texttt{void}, i.e. nothing.
 
-  \item Line 16 returns from the method \texttt{main}.
-  \item In line 17 the directive ``\texttt{\green{.end}}''  marks the end of the code corresponding to the method 
+  \item Line 10 returns from the method \texttt{main}.
+  \item In line 11 the directive ``\texttt{\green{.end}}''  marks the end of the code corresponding to the method
         \texttt{main}.
   \end{enumerate}
 \end{enumerate}
+The method \texttt{main} is the only method of the class \texttt{Hello}.  In particular, this class has no
+constructor.  This is different in \textsl{Java}:  If a \textsl{Java} class does not declare a constructor, the
+compiler \texttt{javac} adds a constructor without arguments, which is called the
+\blue{default constructor}\index{default constructor}.  However, the \textsl{Java} virtual machine does not need a
+constructor for the class \texttt{Hello}:  The command \texttt{java Hello} calls the static method \texttt{main}
+without creating an object of the class \texttt{Hello}, so a constructor would never be executed.  The programs of
+this chapter and of the next chapter do not create objects either.  Therefore, they do not need constructors.
+Figure \ref{fig:Sum.class} on page \pageref{fig:Sum.class} shows the default constructor that \texttt{javac}
+generates.
+
 In order to execute the assembler program discussed above, we first have to translate the assembler
 program into a \texttt{class}-file.  This is done by the function \texttt{assemble} of the
 \textsl{Python} module \texttt{pytunia}:
@@ -955,10 +939,6 @@ We discuss the implementation of this program next.
 .class public Sum
 .super java.lang.Object
 
-.method public <init>() void
-    ...
-.end method
-
 .method public static main(java.lang.String[]) void
     .limit locals 1
     .limit stack  3
@@ -1002,48 +982,44 @@ finish:
 \item Line 1 specifies the name of the generated class which is to be \texttt{Sum}.
 \item Line 2 specifies that the class \texttt{Sum} is a subclass of the class
       \texttt{java.lang.Object}. 
-\item Lines 4 -- 6 initialize the class.  The code used here is the same as in the example printing
-      \\[0.2cm]
-      \hspace*{1.3cm}
-      \texttt{Hello World!}.
-\item Line 8 declares the method \texttt{main}.  This method takes an argument which is an array of strings.
+\item Line 4 declares the method \texttt{main}.  This method takes an argument which is an array of strings.
       It does not return a value.
-\item Line 9 specifies that there is just one local variable.
-\item Line 10 specifies that the stack will contain at most 3 temporary values.
-\item Line 11 pushes the object \texttt{java.lang.System.out} onto the stack.
+\item Line 5 specifies that there is just one local variable.
+\item Line 6 specifies that the stack will contain at most 3 temporary values.
+\item Line 7 pushes the object \texttt{java.lang.System.out} onto the stack.
       We need this object later in order to invoke \texttt{println}.
-\item Line 12 pushes the number 6 onto the stack.
-\item Line 13 duplicates the value 6.  Therefore, after line 13 is executed, the stack contains three
+\item Line 8 pushes the number 6 onto the stack.
+\item Line 9 duplicates the value 6.  Therefore, after line 9 is executed, the stack contains three
       elements: The object \texttt{java.lang.System.out},  the number 6, and again the number 6.
-\item Line 14 multiplies the two values on top of the stack and replaces them with their product,
+\item Line 10 multiplies the two values on top of the stack and replaces them with their product,
       which happens to be 36.
-\item Line 15 calls the method \texttt{sum} defined below.  After this call has finished, the number 
+\item Line 11 calls the method \texttt{sum} defined below.  After this call has finished, the number 
       36 on top of the stack is replaced with the value $\mathtt{sum}(36)$.
-\item Line 16 prints the value that is on top of the stack.
+\item Line 12 prints the value that is on top of the stack.
       This is possible, because the object \texttt{java.lang.System.out} is directly below the value
       $\texttt{sum}(36)$.
-\item Line 20 declares the method sum.  This method takes one integer argument and returns an
+\item Line 16 declares the method sum.  This method takes one integer argument and returns an
       integer as result. 
-\item Line 21 specifies that the method \texttt{sum} has two local variables: The first local
+\item Line 17 specifies that the method \texttt{sum} has two local variables: The first local
       variable is the parameter $n$ and the second local variable corresponds to the variable $s$ in the
       \texttt{C} program.
-\item The effect of lines 23 and 24 is to initialize this variable $s$ with the value $0$.
-\item Line 26 pushes the local variable $n$ on the stack so that line 27 is able to test whether $n$
-      is already $0$.  If $n = 0$, the program branches to the label \texttt{finish} in line 37,
-      pushes the result $s$ onto the stack (line 38) and returns.  If $n$ is not yet $0$, the
-      execution proceeds to line 28.
-\item Line 28 and line 29 push the sum $s$ and the variable $n$ onto the stack.  These
-      values are then added in line 30 and the result is written to the local variable $s$ in line 31.
+\item The effect of lines 19 and 20 is to initialize this variable $s$ with the value $0$.
+\item Line 22 pushes the local variable $n$ on the stack so that line 23 is able to test whether $n$
+      is already $0$.  If $n = 0$, the program branches to the label \texttt{finish} in line 33,
+      pushes the result $s$ onto the stack (line 34) and returns.  If $n$ is not yet $0$, the
+      execution proceeds to line 24.
+\item Line 24 and line 25 push the sum $s$ and the variable $n$ onto the stack.  These
+      values are then added in line 26 and the result is written to the local variable $s$ in line 27.
       The combined effect of these instructions is therefore to perform the assignment
       \\[0.2cm]
       \hspace*{1.3cm}
       \texttt{s = s + n;}
-\item The instructions in line 32 up to line 35 implement the assignment 
+\item The instructions in line 28 up to line 31 implement the assignment 
       \\[0.2cm]
       \hspace*{1.3cm}
       \texttt{n = n - 1;}
-\item In line 36 we jump back to the beginning of the loop and test whether $n$ is zero.  
-\item The declaration in line 40 terminates the definition of the method \texttt{sum}.
+\item In line 32 we jump back to the beginning of the loop and test whether $n$ is zero.  
+\item The declaration in line 36 terminates the definition of the method \texttt{sum}.
 \end{enumerate}
 
 \section{\texorpdfstring{\simtextsc{Pytunia}}{Pytunia} as a Symbolic Assembler}
@@ -1070,7 +1046,7 @@ the numbers in the instructions that access a local variable.  For example, if \
 variable, then \texttt{iload n} is the same instruction as \texttt{iload 0}.  Figure \ref{fig:SumSymbolic.jas} on
 page \pageref{fig:SumSymbolic.jas} shows the program
 \href{https://github.com/karlstroetmann/Formal-Languages/tree/master/Python/Chapter-12/SumSymbolic.jas}{\texttt{SumSymbolic.jas}},
-which is the program \texttt{Sum.jas} written with names.  Apart from the name of the class, only line 9, line 21,
+which is the program \texttt{Sum.jas} written with names.  Apart from the name of the class, only line 5, line 17,
 and the operands of the instructions \texttt{iload} and \texttt{istore} have changed.  As the names explain
 themselves, the comments that explain the numbers are no longer needed.
 
@@ -1088,10 +1064,6 @@ themselves, the comments that explain the numbers are no longer needed.
               ]{pytunia_lexer.py:PytuniaLexer}
 .class public SumSymbolic
 .super java.lang.Object
-
-.method public <init>() void
-    ...
-.end method
 
 .method public static main(java.lang.String[]) void
     .locals args
@@ -1137,8 +1109,8 @@ The directive \texttt{\green{.locals}} obeys the following rules:
 \begin{enumerate}
 \item The names stand for the local variables $0$, $1$, $2$, $\cdots$ in the order in which they are listed.  As the
       arguments of a method are its first local variables, the names of the parameters have to come first.
-      In line 21, \texttt{n} is the name of the parameter of the method \texttt{sum} and therefore denotes the local
-      variable $0$, while \texttt{s} denotes the local variable $1$.  In line 9, \texttt{args} is the name of the
+      In line 17, \texttt{n} is the name of the parameter of the method \texttt{sum} and therefore denotes the local
+      variable $0$, while \texttt{s} denotes the local variable $1$.  In line 5, \texttt{args} is the name of the
       parameter of the method \texttt{main}, i.e.~of the array of strings that is passed to \texttt{main}.
       Although \texttt{main} never uses this parameter, it has to be declared, since the \textsl{Java} virtual
       machine needs a cell for it.
@@ -1309,6 +1281,16 @@ is written as
 \\[0.2cm]
 inside a class file, and \texttt{javap} shows the signature of the method \texttt{sum} as ``\texttt{(I)I}''.
 \simtextsc{Pytunia} accepts this notation, too.
+
+Finally, the class file generated by \texttt{javac} contains a method that the program \texttt{Sum.jas} does not
+have:  As the class \texttt{Sum} in Figure \ref{fig:Sum.java} does not declare a constructor, \texttt{javac} has
+added the default constructor \texttt{Sum()}.  Inside a class file, every constructor is a method with the name
+``\texttt{<init>}''.  Every method that is not \texttt{static} has a hidden first argument, which is stored in the
+local variable $0$:  This is the object for which the method has been called, i.e.~the object \texttt{this}.  The
+instruction \texttt{aload\_0} pushes a reference to this object onto the stack and the instruction
+\texttt{invokespecial} calls the constructor of the super class \texttt{java.lang.Object} for this object.  This
+corresponds to the call \texttt{super()} in \textsl{Java}.  As our programs never create an object, they do not
+need this constructor.
 
 \begin{figure}[!ht]
 \centering
