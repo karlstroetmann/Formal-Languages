@@ -99,9 +99,9 @@ pdflatex -shell-escape formal-languages.tex
   listed in `~/.latexminted_config` as well; the same rules apply after a change.  Pytunia (0.5 or newer)
   ships the identical class as the Pygments plugin `pytunia` (`pytunia/pygments_lexer.py`), which the
   notebooks use via `Code(filename=..., language='pytunia')`; keep both copies of the class identical.
-- The notebooks keep their grammars in `.lark` files next to them (chapter 13: one file per piece in
-  `../Python/Chapter-13/Grammar/`), display them with `Code(filename=..., language='larkita')`, and load
-  them with `Larkita.open`.  Listings of these grammars show the contents of the files, so line numbers in
+- The notebooks keep their grammars in `.lark` files next to them (chapter 13: `compiler.lark` and
+  `compiler-for.lark`, each containing the grammar rules followed by the lexical definitions), display them
+  with `Code(filename=..., language='larkita')`, and load them with `Larkita.open`.  Listings of these grammars show the contents of the files, so line numbers in
   the text count from the first line of the file.
 - Inline code with spaces (`\texttt`, `\mytt`, `\verb`) can be broken across two lines.  The author wants
   such code displayed on a line of its own (`\\[0.2cm]` `\hspace*{1.3cm}` ... `\\[0.2cm]`).

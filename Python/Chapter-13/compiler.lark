@@ -1,0 +1,61 @@
+program: function+                                                      -> ".";
+
+function: "int" NAME "(" parameters ")" "{" declarations statements "}" -> "fct";
+
+%ignore: "(", ")", "{", "}", ";";
+
+parameters  : ("int" NAME ("," "int" NAME)*)?    -> ".";
+
+declarations: ("int" NAME ";")*                  -> ".";
+
+statements  : statement*                         -> ".";
+
+statement: "{" statements "}"
+         | NAME "=" expr ";"
+         | "if" "(" bool_expr ")" statement
+         | "if" "(" bool_expr ")" statement "else" statement   -> "if-else"
+         | "while" "(" bool_expr ")" statement
+         | "return" expr ";"
+         | expr ";"
+         ;
+
+%left "||";
+%left "&&";
+%precedence "!";
+
+bool_expr: bool_expr ("||" | "&&") bool_expr
+         | "!" bool_expr
+         | expr ("==" | "!=" | "<=" | ">=" | "<" | ">") expr
+         | "(" bool_expr ")"
+         ;
+
+%left "+" "-";
+%left "*" "/" "%";
+
+expr: expr ("+" | "-" | "*" | "/" | "%") expr
+    | NUMBER
+    | NAME
+    | NAME "(" [expr ("," expr)*] ")"   -> "call"
+    | "(" expr ")"
+    ;
+
+// Lexical definitions
+
+NUMBER: /0|[1-9][0-9]*/;
+
+EQ : "==";
+NE : "!=";
+LE : "<=";
+GE : ">=";
+AND: "&&";
+OR : "||";
+
+COMMENT: /\/\*(.|\n)*?\*\//
+       | /\/\/[^\n]*/
+       ;
+
+%ignore COMMENT;
+
+NAME: /[a-zA-Z][a-zA-Z0-9_]*/;
+
+%ignore /[ \t\r\n]+/;

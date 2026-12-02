@@ -138,20 +138,18 @@ $\displaystyle\sum\limits_{i=1}^n i$
 with the argument $6 \cdot 6$. The function \texttt{println} used in the program outputs its argument followed
 by a newline. We assume that this function is predefined. 
 
-\section{Developing the  Scanner and the Parser}
-We construct both the scanner and the parser using \simtextsc{Larkita}.  In contrast to parser generators like
-\textsl{Yacc}, which separate the specification of the scanner from the specification of the parser,
-\simtextsc{Larkita} reads a \emph{single} grammar that specifies both the tokens and the grammar rules.  Recall that
+\section{Developing the Parser}
+We construct the parser using \simtextsc{Larkita}.  Recall that
 the names of terminals are written in upper case, while the names of syntactical variables are written in
-lower case.  We store this grammar in small files in the directory \mytt{Grammar}:  The files that describe the
-scanner are joined into the string \mytt{terminal\_definitions}, while the files containing the grammar rules are
-joined into the string \mytt{syntax}.  At the end, both strings are concatenated.  The notebook
+lower case.  We store the grammar in the file \mytt{compiler.lark}:  The grammar rules come first, while the
+definitions of the terminals, which specify the scanner, are collected at the end of the file.  The notebook
 \\[0.2cm]
 \hspace*{1.3cm}
 \href{https://github.com/karlstroetmann/Formal-Languages/blob/master/Python/Chapter-13/Compiler.ipynb}{\texttt{Python/Chapter-13/Compiler.ipynb}}
 \\[0.2cm]
-contains the complete compiler.  This notebook displays and explains the files one after the other.  For the
-presentation in these lecture notes, we show the files of the scanner and of the grammar rules together.
+contains the complete compiler, and the file \mytt{compiler.lark} is stored in the same directory.  For the
+presentation in these lecture notes, we show this file in three parts.  The line numbers of these listings are the
+line numbers of the file.  We start with the definitions of the terminals at the end of the file.
 
 \begin{figure}[!ht]
 \centering
@@ -164,7 +162,10 @@ presentation in these lecture notes, we show the files of the scanner and of the
                 numbersep    = 0.3cm,
                 xleftmargin  = 0.8cm,
                 xrightmargin = 0.8cm,
+                firstnumber  = 42,
               ]{larkita_lexer.py:LarkitaLexer}
+    // Lexical definitions
+
     NUMBER: /0|[1-9][0-9]*/;
 
     EQ : "==";
@@ -185,8 +186,7 @@ presentation in these lecture notes, we show the files of the scanner and of the
     %ignore /[ \t\r\n]+/;
 \end{minted}
 \vspace*{-0.3cm}
-\caption{The scanner for \textsl{Integer}-\mytt{C}:  the files \mytt{number.lark}, \mytt{operators.lark},
-         \mytt{comment.lark}, \mytt{name.lark}, and \mytt{whitespace.lark}.}
+\caption{The scanner for \textsl{Integer}-\mytt{C}:  lines 42--61 of the file \mytt{compiler.lark}.}
 \label{fig:Compiler.ipynb:lex}
 \end{figure}
 
@@ -194,9 +194,9 @@ presentation in these lecture notes, we show the files of the scanner and of the
 Figure \ref{fig:Compiler.ipynb:lex} on page \pageref{fig:Compiler.ipynb:lex} shows the specification of the
 scanner.
 \begin{enumerate}
-\item Line 1 defines the token \mytt{NUMBER}, which specifies a natural number.  In \simtextsc{Larkita}, a regular
+\item Line 44 defines the token \mytt{NUMBER}, which specifies a natural number.  In \simtextsc{Larkita}, a regular
       expression is enclosed in forward slashes.
-\item Lines 3--8 define the tokens for those operators that consist of more than one character.  Strictly
+\item Lines 46--51 define the tokens for those operators that consist of more than one character.  Strictly
       speaking, these definitions are not necessary: A string that occurs literally inside a grammar rule, for
       example \quoted{==}, is automatically turned into an \blue{anonymous terminal}.  However, the name that
       \simtextsc{Larkita} generates for an anonymous terminal built from a symbol like \quoted{==} has the form
@@ -210,7 +210,7 @@ scanner.
       The operators that consist of a single character need no declaration at all:  \simtextsc{Larkita} gives
       the corresponding anonymous terminals names like \mytt{PLUS}, \mytt{LPAR}, or \mytt{SEMICOLON}.
 \item Our version of \texttt{C} supports both single-line comments and multi-line comments.  These are
-      defined by the token \mytt{COMMENT} in lines 10--12, which shows that a terminal can be defined as an
+      defined by the token \mytt{COMMENT} in lines 53--55, which shows that a terminal can be defined as an
       alternative of several regular expressions.
       \begin{enumerate}[(a)]
       \item Multi-line comments start with the string \quoted{/*} and end with the string \quoted{*/}.
@@ -224,11 +224,11 @@ scanner.
       \end{enumerate}
       As the forward slash is the delimiter of a regular expression in \simtextsc{Larkita}, every occurrence of
       the character \quoted{/} inside a regular expression has to be escaped as \quoted{\symbol{92}/}.
-      The directive \mytt{\%ignore} in line 14 tells the scanner to discard all comments, so that they never
+      The directive \mytt{\%ignore} in line 57 tells the scanner to discard all comments, so that they never
       show up in the token stream.
 \item The most interesting aspect is the implementation of keywords like \quoted{while} or \quoted{return}.
       Syntactically, all keywords are identifiers, i.e.~they are also matched by the regular expression defining
-      the token \mytt{NAME} in line 16.  In the grammar of Figure \ref{fig:compiler.ebnf}, this token has been
+      the token \mytt{NAME} in line 59.  In the grammar of Figure \ref{fig:compiler.ebnf}, this token has been
       called \simtextsc{Id}.  \simtextsc{Larkita} deals with keywords automatically:  If a string terminal
       like \quoted{if} is also matched by the regular expression of another terminal, then \simtextsc{Larkita}
       first scans a \mytt{NAME} and afterwards checks whether the resulting string is one of the keywords.  If
@@ -236,7 +236,7 @@ scanner.
       \mytt{iffy} is scanned as a single \mytt{NAME} and not as the keyword \mytt{if} followed by the
       identifier \mytt{fy}.  Therefore, the keywords do not need to be declared as tokens.  They are simply
       written as strings inside the grammar rules.
-\item Finally, line 18 specifies that white space is ignored.  \simtextsc{Larkita} keeps track of line numbers
+\item Finally, line 61 specifies that white space is ignored.  \simtextsc{Larkita} keeps track of line numbers
       and column numbers on its own:  every token $t$ provides the attributes \mytt{t.line} and \mytt{t.column},
       which are used in error messages.
 \end{enumerate}
@@ -275,8 +275,8 @@ scanner.
              ;
 \end{minted}
 \vspace*{-0.3cm}
-\caption{Grammar for Integer-\texttt{C}, part 1: programs, functions, and statements (the files
-         \mytt{program.lark}, \mytt{lists.lark}, and \mytt{statement.lark}).}
+\caption{Grammar for Integer-\texttt{C}, part 1: programs, functions, and statements (lines 1--20 of the file
+         \mytt{compiler.lark}).}
 \label{fig:Compiler.ipynb-1}
 \end{figure}
 
@@ -353,6 +353,7 @@ Figure \ref{fig:Compiler.ipynb-1} on page \pageref{fig:Compiler.ipynb-1} shows t
                 numbersep    = 0.3cm,
                 xleftmargin  = 0.8cm,
                 xrightmargin = 0.8cm,
+                firstnumber  = 22,
               ]{larkita_lexer.py:LarkitaLexer}
     %left "||";
     %left "&&";
@@ -375,19 +376,19 @@ Figure \ref{fig:Compiler.ipynb-1} on page \pageref{fig:Compiler.ipynb-1} shows t
         ;
 \end{minted}
 \vspace*{-0.3cm}
-\caption{Grammar for Integer-\texttt{C}, part 2: Boolean and arithmetic expressions (the files
-         \mytt{bool-expr.lark} and \mytt{expr.lark}).}
+\caption{Grammar for Integer-\texttt{C}, part 2: Boolean and arithmetic expressions (lines 22--40 of the file
+         \mytt{compiler.lark}).}
 \label{fig:Compiler.ipynb-2}
 \end{figure}
 
 \noindent
 Figure \ref{fig:Compiler.ipynb-2} on page \pageref{fig:Compiler.ipynb-2} shows the grammar rules for Boolean and
-arithmetic expressions.  These rules are ambiguous, but the precedence declarations in line 1--3 and in line 11--12
+arithmetic expressions.  These rules are ambiguous, but the precedence declarations in lines 22--24 and 32--33
 specify the precedences and associativities of the operators, as discussed in Section
 \ref{section:precedence-declarations}.  They correspond to the precedences of the operators in the programming
 language \texttt{C}.
 \begin{enumerate}
-\item Lines 1--9 define Boolean expressions:
+\item Lines 22--30 define Boolean expressions:
       \begin{enumerate}[(a)]
       \item The operators \quoted{||}, which represents \blue{logical or}, and \quoted{\&\&}, which represents
             \blue{logical and}, are left associative.  As \quoted{\&\&} is declared after \quoted{||}, it binds
@@ -401,23 +402,23 @@ language \texttt{C}.
             expression, and a Boolean expression cannot be an operand of a comparison.  Hence, an expression of
             the form $x < y < z$ is syntactically invalid.
       \end{enumerate}
-\item The operators are the heads of the tuples.  Line 5 uses an inner alternative, which abbreviates the two
+\item The operators are the heads of the tuples.  Line 26 uses an inner alternative, which abbreviates the two
       alternatives
       \\[0.2cm]
       \hspace*{1.3cm}
       \mytt{bool\_expr "||" bool\_expr} \quad and \quad \mytt{bool\_expr "\&\&" bool\_expr}.
       \\[0.2cm]
       Hence, an expression of the form $a \;\mytt{||}\; b$ yields a tuple of the form $(\squoted{||}, a, b)$.  Similarly,
-      line 7 abbreviates six alternatives, one for every comparison operator, so the comparison operator that has
-      been read is the head of the tuple.  As the parentheses are ignored, the alternative in line 8 consists of
+      line 28 abbreviates six alternatives, one for every comparison operator, so the comparison operator that has
+      been read is the head of the tuple.  As the parentheses are ignored, the alternative in line 29 consists of
       a single symbol.  Therefore, a Boolean expression in parentheses returns the tuple of the expression inside
       the parentheses.
-\item Lines 11--19 define arithmetic expressions in the same way:  The operators \quoted{+} and \quoted{-}
+\item Lines 32--40 define arithmetic expressions in the same way:  The operators \quoted{+} and \quoted{-}
       are declared first, so they have a lower precedence than the operators \quoted{*}, \quoted{/}, and
-      \quoted{\%}.  All of these operators are left associative.  The inner alternative in line 14 abbreviates one
+      \quoted{\%}.  All of these operators are left associative.  The inner alternative in line 35 abbreviates one
       alternative for every operator.  As the parentheses are ignored, the last alternative consists of a single
       symbol, so a parenthesized expression does not create a tuple of its own.
-\item Line 17 describes a function call.  Its arguments are written inline as a possibly empty list of
+\item Line 38 describes a function call.  Its arguments are written inline as a possibly empty list of
       expressions that are separated by commas.  The children of an optional part and of a repetition are spliced
       into the tuple of the alternative and the alias \quoted{call} replaces the head.  Hence, a function call is
       represented as a tuple of the form $(\squoted{call}, \textsl{name}, \textsl{arg}_1, \cdots,
@@ -436,11 +437,10 @@ language \texttt{C}.
                 xleftmargin  = 0.0cm,
                 xrightmargin = 0.0cm,
               ]{python3}
-    syntax  = read_grammar('program', 'lists', 'statement', 'bool-expr', 'expr')
-    grammar = syntax + '\n' + terminal_definitions
-    Code(grammar, language='larkita')
+    Code(filename='compiler.lark', language='larkita')
 
-    parser = Larkita(grammar, start='program', out_file='compiler.out')
+    parser = Larkita.open('compiler.lark', start='program',
+                          out_file='compiler.out')
 \end{minted}
 \vspace*{-0.3cm}
 \caption{Creating the parser.}
@@ -449,11 +449,8 @@ language \texttt{C}.
 
 \noindent
 Figure \ref{fig:Compiler.ipynb-3} on page \pageref{fig:Compiler.ipynb-3} shows how the parser is created.
-Line 1 reads the files containing the grammar rules.  The function \mytt{read\_grammar} joins the given files
-of the directory \mytt{Grammar}; the terminal definitions have been read in the same way.  Line 2 appends the
-terminal definitions to the grammar rules, and line 3 displays the complete grammar.  In line 5, the keyword
-argument
-\mytt{start='program'} declares \mytt{program} to be the start variable of our grammar.  This argument could be
+Line 1 displays the file \mytt{compiler.lark} in the notebook.  In lines 3 and 4, the method \mytt{Larkita.open} reads
+the grammar from this file and creates the parser.  The keyword argument \mytt{start='program'} declares \mytt{program} to be the start variable of our grammar.  This argument could be
 omitted, since the first rule of the grammar defines the start variable.  \simtextsc{Larkita} writes a description
 of all states of the generated LR(1) parser into the file \mytt{compiler.out}, and it issues a
 \mytt{ConflictWarning} because the parse table has a shift-reduce conflict that is not resolved by the precedence
