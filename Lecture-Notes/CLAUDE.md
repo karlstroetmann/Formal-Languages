@@ -86,6 +86,12 @@ pdflatex -shell-escape formal-languages.tex
   spans several lines has the `;` on a line of its own, in the column of the `|`.  When the text refers to a
   rule by its lines, the range includes the line of the `;`.  In the text, complete statements keep their `;`,
   while fragments that the text calls alternatives (e.g. `expr: product`) have none.
+- In the grammars of chapter 13 (`compiler.lark`, `compiler-for.lark`), every alias is written on a line of its
+  own:  `->` and everything after it (including a final `;`) follow on the next line, aligned with the first
+  symbol of the alternative.  This keeps the listings narrow enough for `\small`; the author wants all aliases
+  of a grammar written the same way.
+- Listings are set in `\small` (or larger), never in `\footnotesize`.  A listing that is too wide is fixed by
+  breaking its lines, smaller margins, or `gobble`, not by a smaller font.
 - Grammars for Larkita are set with the Pygments lexers in `larkita_lexer.py`:
   `{larkita_lexer.py:LarkitaLexer}` for a grammar on its own (it switches to Python after a closing `"""`),
   `{larkita_lexer.py:PythonLarkitaLexer}` for Python code whose raw strings `r"""..."""` are grammars.
