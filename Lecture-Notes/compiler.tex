@@ -40,12 +40,12 @@ possible can be held in registers.
 \begin{figure}[!ht]
   \begin{center}
   \fcolorbox{blue}{sepia}{
-  \begin{minipage}[t]{12.7cm}
+  \begin{minipage}[t]{13.1cm}
   \begin{eqnarray*}    
 \textsl{program}      & \rightarrow & \;\textsl{function}\mytt{+} \\[0.2cm]
-\textsl{function}     & \rightarrow & \quoted{int} \simtextsc{Id} \quoted{(} \textsl{paramList} \quoted{)} \quoted{\{} \textsl{decl}\,\mytt{*}\; \textsl{stmnt}\mytt{*} \;\squoted{\}} \\[0.2cm]
-\textsl{paramList}    & \rightarrow & \;(\squoted{int}\; \simtextsc{Id}\; (\squoted{,}\, \quoted{int} \simtextsc{Id})\mytt{*})?  \\[0.2cm]
-\textsl{decl}  & \rightarrow & \quoted{int} \simtextsc{Id} \quoted{;}  \\[0.2cm]
+\textsl{function}     & \rightarrow & \quoted{int} \simtextsc{Id} \quoted{(} \textsl{params} \quoted{)} \quoted{\{} (\textsl{decl}\; \squoted{;})\mytt{*}\; \textsl{stmnt}\mytt{*} \;\squoted{\}} \\[0.2cm]
+\textsl{params}    & \rightarrow & \;(\textsl{decl}\; (\squoted{,}\; \textsl{decl})\mytt{*})?  \\[0.2cm]
+\textsl{decl}  & \rightarrow & \quoted{int} \simtextsc{Id}  \\[0.2cm]
 \textsl{stmnt}    & \rightarrow & \quoted{\{} \textsl{stmnt}\mytt{*} \quoted{\}}  \\[0.0cm]
                       & \mid        & \;\simtextsc{Id} \quoted{=} \textsl{expr} \;\squoted{;} \\[0.0cm]
                       & \mid        &  \quoted{if} \quoted{(} \textsl{boolExpr} \quoted{)} \textsl{stmnt} \\[0.0cm]
@@ -81,7 +81,7 @@ page \pageref{fig:compiler.ebnf} shows the grammar of the source language in Ext
 \item In addition, there are a number of operators such as \texttt{"+"}, \texttt{"-"}, etc., as well as keywords like \texttt{"if"}, \texttt{"else"}, and \texttt{"while"}.
 \end{enumerate}
 According to the grammar provided above, a program is a list of functions. A function consists of the
-declaration of its signature, followed by a list of declarations (\textsl{decl}) and commands (\textsl{stmt})
+declaration of its signature, followed by a list of declarations (\textsl{decl}) and commands (\textsl{stmnt})
 enclosed in curly braces.  The grammar shown
 in Figure \ref{fig:compiler.ebnf} is ambiguous:
 \pagebreak
@@ -162,7 +162,7 @@ line numbers of the file.  We start with the definitions of the terminals at the
                 numbersep    = 0.3cm,
                 xleftmargin  = 0.8cm,
                 xrightmargin = 0.8cm,
-                firstnumber  = 49,
+                firstnumber  = 44,
               ]{larkita_lexer.py:LarkitaLexer}
     // Lexical definitions
 
@@ -179,7 +179,7 @@ line numbers of the file.  We start with the definitions of the terminals at the
     %ignore /[ \t\r\n]+/;
 \end{minted}
 \vspace*{-0.3cm}
-\caption{The scanner for \textsl{Integer}-\mytt{C}:  lines 49--61 of the file \mytt{compiler.lark}.}
+\caption{The scanner for \textsl{Integer}-\mytt{C}:  lines 44--56 of the file \mytt{compiler.lark}.}
 \label{fig:Compiler.ipynb:lex}
 \end{figure}
 
@@ -187,7 +187,7 @@ line numbers of the file.  We start with the definitions of the terminals at the
 Figure \ref{fig:Compiler.ipynb:lex} on page \pageref{fig:Compiler.ipynb:lex} shows the specification of the
 scanner.
 \begin{enumerate}
-\item Line 51 defines the token \mytt{NUMBER}, which specifies a natural number.  In \simtextsc{Larkita}, a regular
+\item Line 46 defines the token \mytt{NUMBER}, which specifies a natural number.  In \simtextsc{Larkita}, a regular
       expression is enclosed in forward slashes.
 \item The operators need no definitions:  A string that occurs literally inside a grammar rule, for example
       \quoted{==}, is automatically turned into an \blue{anonymous terminal}.  \simtextsc{Larkita} names these
@@ -198,7 +198,7 @@ scanner.
       escaping:  We can simply write \quoted{||}.  Furthermore, \simtextsc{Larkita} prefers longer strings, so
       \quoted{!=} is preferred over \quoted{!} and \quoted{<=} is preferred over \quoted{<}.
 \item Our version of \texttt{C} supports both single-line comments and multi-line comments.  These are
-      defined by the token \mytt{COMMENT} in lines 53--55, which shows that a terminal can be defined as an
+      defined by the token \mytt{COMMENT} in lines 48--50, which shows that a terminal can be defined as an
       alternative of several regular expressions.
       \begin{enumerate}[(a)]
       \item Multi-line comments start with the string \quoted{/*} and end with the string \quoted{*/}.
@@ -212,11 +212,11 @@ scanner.
       \end{enumerate}
       As the forward slash is the delimiter of a regular expression in \simtextsc{Larkita}, every occurrence of
       the character \quoted{/} inside a regular expression has to be escaped as \quoted{\symbol{92}/}.
-      The directive \mytt{\%ignore} in line 57 tells the scanner to discard all comments, so that they never
+      The directive \mytt{\%ignore} in line 52 tells the scanner to discard all comments, so that they never
       show up in the token stream.
 \item The most interesting aspect is the implementation of keywords like \quoted{while} or \quoted{return}.
       Syntactically, all keywords are identifiers, i.e.~they are also matched by the regular expression defining
-      the token \mytt{NAME} in line 59.  In the grammar of Figure \ref{fig:compiler.ebnf}, this token has been
+      the token \mytt{NAME} in line 54.  In the grammar of Figure \ref{fig:compiler.ebnf}, this token has been
       called \simtextsc{Id}.  \simtextsc{Larkita} deals with keywords automatically:  If a string terminal
       like \quoted{if} is also matched by the regular expression of another terminal, then \simtextsc{Larkita}
       first scans a \mytt{NAME} and afterwards checks whether the resulting string is one of the keywords.  If
@@ -224,7 +224,7 @@ scanner.
       \mytt{iffy} is scanned as a single \mytt{NAME} and not as the keyword \mytt{if} followed by the
       identifier \mytt{fy}.  Therefore, the keywords do not need to be declared as tokens.  They are simply
       written as strings inside the grammar rules.
-\item Finally, line 61 specifies that white space is ignored.  \simtextsc{Larkita} keeps track of line numbers
+\item Finally, line 56 specifies that white space is ignored.  \simtextsc{Larkita} keeps track of line numbers
       and column numbers on its own:  every token $t$ provides the attributes \mytt{t.line} and \mytt{t.column},
       which are used in error messages.
 \end{enumerate}
@@ -241,35 +241,31 @@ scanner.
                 xleftmargin  = 0.8cm,
                 xrightmargin = 0.8cm,
               ]{larkita_lexer.py:LarkitaLexer}
-    program: function+
-             -> ".";
+    program: function+                                       -> ".";
 
-    function: "int" NAME "(" parameters ")" "{" declarations statements "}"
-              -> "fct";
+    function: "int" NAME "(" params ")" "{" decls stmnts "}" -> "fct";
 
     %ignore: "(", ")", "{", "}", ";";
 
-    parameters  : ("int" NAME ("," "int" NAME)*)?
-                  -> ".";
+    decl: "int" NAME %ignore "int";
 
-    declarations: ("int" NAME ";")*
-                  -> ".";
+    params: (decl ("," decl)*)?    -> ".";
 
-    statements  : statement*
-                  -> ".";
+    decls : (decl ";")*            -> ".";
 
-    statement: "{" statements "}"
-             | NAME "=" expr ";"
-             | "if" "(" bool_expr ")" statement
-             | "if" "(" bool_expr ")" statement "else" statement
-               -> "if-else"
-             | "while" "(" bool_expr ")" statement
-             | "return" expr ";"
-             | expr ";"
-             ;
+    stmnts: stmnt*                 -> ".";
+
+    stmnt: "{" stmnts "}"
+         | NAME "=" expr ";"
+         | "if" "(" bool_expr ")" stmnt
+         | "if" "(" bool_expr ")" stmnt "else" stmnt   -> "if-else"
+         | "while" "(" bool_expr ")" stmnt
+         | "return" expr ";"
+         | expr ";"
+         ;
 \end{minted}
 \vspace*{-0.3cm}
-\caption{Grammar for Integer-\texttt{C}, part 1: programs, functions, and statements (lines 1--26 of the file
+\caption{Grammar for Integer-\texttt{C}, part 1: programs, functions, and statements (lines 1--22 of the file
          \mytt{compiler.lark}).}
 \label{fig:Compiler.ipynb-1}
 \end{figure}
@@ -283,7 +279,7 @@ choose the aliases and the literals that are ignored in such a way that the pars
 tuples that are processed by our code generator.
 Figure \ref{fig:Compiler.ipynb-1} on page \pageref{fig:Compiler.ipynb-1} shows the first part of the grammar.
 \begin{enumerate}
-\item Lines 1--2 specify that a \mytt{program} is a non-empty list of function definitions.  The alias
+\item Line 1 specifies that a \mytt{program} is a non-empty list of function definitions.  The alias
       \quoted{.} replaces the head of the tuple, so a program consisting of the functions $f_1$, $\cdots$, $f_n$
       is represented as the tuple $(\squoted{.}, f_1, \cdots, f_n)$.
 \item A \mytt{function} definition starts with the keyword \quoted{int} that is followed by the name of the
@@ -298,28 +294,33 @@ Figure \ref{fig:Compiler.ipynb-1} on page \pageref{fig:Compiler.ipynb-1} shows t
       ``\emph{The C Programming Language}'' \cite{kernighan:1978}, required that all variable declarations
       precede any statements, prohibiting the mixing of declarations and statements. While this limitation was
       lifted in subsequent versions of the language, our implementation still enforces this restriction.
-\item The directive in line 7 removes the parentheses, the braces, and the semicolon from the heads of
+\item The directive in line 5 removes the parentheses, the braces, and the semicolon from the heads of
       \emph{all} alternatives of the grammar, since these literals carry no information.
-\item The syntactical variables \mytt{parameters}, \mytt{declarations}, and \mytt{statements} defined in lines
-      9--16 describe lists.  Using the \simtextsc{Ebnf} operators \quoted{*} and \quoted{?}, one rule per
+\item Line 7 defines a declaration \mytt{decl} as the keyword \quoted{int} followed by a \mytt{NAME}.  The
+      annotation \mbox{\mytt{\%ignore "int"}} at the end of the alternative removes \quoted{int} from its head.  Hence
+      the alternative has no head and consists of a single symbol, so \mytt{decl} returns the token \mytt{NAME}
+      without building a new tuple.  The variable \mytt{decl} is used both for the parameters and for the
+      declarations of a function.
+\item The syntactical variables \mytt{params}, \mytt{decls}, and \mytt{stmnts} defined in lines 9, 11, and 13
+      describe lists.  Using the \simtextsc{Ebnf} operators \quoted{*} and \quoted{?}, one rule per
       list suffices.  Note that a parameter list may be empty and that different parameters are separated by
       commas, while every declaration is terminated by a semicolon.  The children of a repetition are spliced
       into the tuple of the alternative, and the alias \quoted{.} replaces the head.  Hence, every list is
       represented as a tuple of the form $(\squoted{.}, \textsl{item}_1, \cdots, \textsl{item}_n)$.  The tuples
-      of \mytt{parameters} and \mytt{declarations} contain only the tokens of type \mytt{NAME}, since all other
-      symbols occurring in these rules are literals.
-\item Lines 18--26 define the syntactical variable \mytt{statement}.  As the parentheses and the semicolon are
+      of \mytt{params} and \mytt{decls} contain only the tokens of type \mytt{NAME}, since \mytt{decl} returns such
+      a token and all other symbols occurring in these rules are literals.
+\item Lines 15--22 define the syntactical variable \mytt{stmnt}.  As the parentheses and the semicolon are
       ignored, the heads of the tuples are the keywords \squoted{if}, \squoted{while}, and \squoted{return} and
-      the operator \squoted{=}.  The alternative in lines 21--22 gets the alias \quoted{if-else}, since otherwise its
+      the operator \squoted{=}.  The alternative in line 18 gets the alias \quoted{if-else}, since otherwise its
       head would be the tuple \mytt{('if', 'else')}.  As the braces and the semicolon are ignored, a block and an
       expression statement consist of a single symbol.  Therefore, a block is represented by the list of its
       statements, while an expression statement is represented by the expression itself.
 
-      The two alternatives in lines 20--22 cause the \blue{dangling else}
+      The two alternatives in line 17 and line 18 cause the \blue{dangling else}
       problem:  When the parser has read a statement of the form
       \\[0.2cm]
       \hspace*{1.3cm}
-      \mytt{if (} \textsl{bool\_expr} \mytt{)} \textsl{statement}
+      \mytt{if (} \textsl{bool\_expr} \mytt{)} \textsl{stmnt}
       \\[0.2cm]
       and the next token is the keyword \quoted{else}, then the parser can either \emph{reduce} this statement or
       it can \emph{shift} the token \quoted{else}.  As the grammar declares no precedence for the keyword
@@ -347,7 +348,7 @@ Figure \ref{fig:Compiler.ipynb-1} on page \pageref{fig:Compiler.ipynb-1} shows t
                 numbersep    = 0.3cm,
                 xleftmargin  = 0.8cm,
                 xrightmargin = 0.8cm,
-                firstnumber  = 28,
+                firstnumber  = 24,
               ]{larkita_lexer.py:LarkitaLexer}
     %left "||";
     %left "&&";
@@ -365,25 +366,24 @@ Figure \ref{fig:Compiler.ipynb-1} on page \pageref{fig:Compiler.ipynb-1} shows t
     expr: expr ("+" | "-" | "*" | "/" | "%") expr
         | NUMBER
         | NAME
-        | NAME "(" [expr ("," expr)*] ")"
-          -> "call"
+        | NAME "(" [expr ("," expr)*] ")"   -> "call"
         | "(" expr ")"
         ;
 \end{minted}
 \vspace*{-0.3cm}
-\caption{Grammar for Integer-\texttt{C}, part 2: Boolean and arithmetic expressions (lines 28--47 of the file
+\caption{Grammar for Integer-\texttt{C}, part 2: Boolean and arithmetic expressions (lines 24--42 of the file
          \mytt{compiler.lark}).}
 \label{fig:Compiler.ipynb-2}
 \end{figure}
 
 \noindent
 Figure \ref{fig:Compiler.ipynb-2} on page \pageref{fig:Compiler.ipynb-2} shows the grammar rules for Boolean and
-arithmetic expressions.  These rules are ambiguous, but the precedence declarations in lines 28--30 and 38--39
+arithmetic expressions.  These rules are ambiguous, but the precedence declarations in lines 24--26 and 34--35
 specify the precedences and associativities of the operators, as discussed in Section
 \ref{section:precedence-declarations}.  They correspond to the precedences of the operators in the programming
 language \texttt{C}.
 \begin{enumerate}
-\item Lines 28--36 define Boolean expressions:
+\item Lines 24--32 define Boolean expressions:
       \begin{enumerate}[(a)]
       \item The operators \quoted{||}, which represents \blue{logical or}, and \quoted{\&\&}, which represents
             \blue{logical and}, are left associative.  As \quoted{\&\&} is declared after \quoted{||}, it binds
@@ -397,23 +397,23 @@ language \texttt{C}.
             expression, and a Boolean expression cannot be an operand of a comparison.  Hence, an expression of
             the form $x < y < z$ is syntactically invalid.
       \end{enumerate}
-\item The operators are the heads of the tuples.  Line 32 uses an inner alternative, which abbreviates the two
+\item The operators are the heads of the tuples.  Line 28 uses an inner alternative, which abbreviates the two
       alternatives
       \\[0.2cm]
       \hspace*{1.3cm}
       \mytt{bool\_expr "||" bool\_expr} \quad and \quad \mytt{bool\_expr "\&\&" bool\_expr}.
       \\[0.2cm]
       Hence, an expression of the form $a \;\mytt{||}\; b$ yields a tuple of the form $(\squoted{||}, a, b)$.  Similarly,
-      line 34 abbreviates six alternatives, one for every comparison operator, so the comparison operator that has
-      been read is the head of the tuple.  As the parentheses are ignored, the alternative in line 35 consists of
+      line 30 abbreviates six alternatives, one for every comparison operator, so the comparison operator that has
+      been read is the head of the tuple.  As the parentheses are ignored, the alternative in line 31 consists of
       a single symbol.  Therefore, a Boolean expression in parentheses returns the tuple of the expression inside
       the parentheses.
-\item Lines 38--47 define arithmetic expressions in the same way:  The operators \quoted{+} and \quoted{-}
+\item Lines 34--42 define arithmetic expressions in the same way:  The operators \quoted{+} and \quoted{-}
       are declared first, so they have a lower precedence than the operators \quoted{*}, \quoted{/}, and
-      \quoted{\%}.  All of these operators are left associative.  The inner alternative in line 41 abbreviates one
+      \quoted{\%}.  All of these operators are left associative.  The inner alternative in line 37 abbreviates one
       alternative for every operator.  As the parentheses are ignored, the last alternative consists of a single
       symbol, so a parenthesized expression does not create a tuple of its own.
-\item Lines 44--45 describe a function call.  Its arguments are written inline as a possibly empty list of
+\item Line 40 describes a function call.  Its arguments are written inline as a possibly empty list of
       expressions that are separated by commas.  The children of an optional part and of a repetition are spliced
       into the tuple of the alternative and the alias \quoted{call} replaces the head.  Hence, a function call is
       represented as a tuple of the form $(\squoted{call}, \textsl{name}, \textsl{arg}_1, \cdots,
@@ -453,7 +453,7 @@ declarations.  The file \mytt{compiler.out} shows that the parse table has 157 s
 have been resolved by the precedence declarations.  The section \mytt{Conflicts} lists the remaining conflict as
 \\[0.2cm]
 \hspace*{1.3cm}
-\mytt{State 231, shift/reduce conflict on "else", resolved as shift}
+\mytt{State 230, shift/reduce conflict on "else", resolved as shift}
 \\[0.2cm]
 This is the conflict caused by the dangling else problem that has been discussed above.
 

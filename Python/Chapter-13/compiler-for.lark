@@ -1,31 +1,26 @@
-program: function+
-         -> ".";
+program: function+                                       -> ".";
 
-function: "int" NAME "(" parameters ")" "{" declarations statements "}"
-          -> "fct";
+function: "int" NAME "(" params ")" "{" decls stmnts "}" -> "fct";
 
 %ignore: "(", ")", "{", "}", ";";
 
-parameters  : ("int" NAME ("," "int" NAME)*)?
-              -> ".";
+decl: "int" NAME %ignore "int";
 
-declarations: ("int" NAME ";")*
-              -> ".";
+params: (decl ("," decl)*)?    -> ".";
 
-statements  : statement*
-              -> ".";
+decls : (decl ";")*            -> ".";
 
-statement: "{" statements "}"
-         | NAME "=" expr ";"
-         | "if" "(" bool_expr ")" statement
-         | "if" "(" bool_expr ")" statement "else" statement
-           -> "if-else"
-         | "while" "(" bool_expr ")" statement
-         | "for" "(" NAME "=" expr ".." expr ")" statement
-           -> "for"
-         | "return" expr ";"
-         | expr ";"
-         ;
+stmnts: stmnt*                 -> ".";
+
+stmnt: "{" stmnts "}"
+     | NAME "=" expr ";"
+     | "if" "(" bool_expr ")" stmnt
+     | "if" "(" bool_expr ")" stmnt "else" stmnt   -> "if-else"
+     | "while" "(" bool_expr ")" stmnt
+     | "for" "(" NAME "=" expr ".." expr ")" stmnt   -> "for"
+     | "return" expr ";"
+     | expr ";"
+     ;
 
 %left "||";
 %left "&&";
@@ -43,8 +38,7 @@ bool_expr: bool_expr ("||" | "&&") bool_expr
 expr: expr ("+" | "-" | "*" | "/" | "%") expr
     | NUMBER
     | NAME
-    | NAME "(" [expr ("," expr)*] ")"
-      -> "call"
+    | NAME "(" [expr ("," expr)*] ")"   -> "call"
     | "(" expr ")"
     ;
 
