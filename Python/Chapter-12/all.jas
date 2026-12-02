@@ -1,0 +1,247 @@
+; This program uses every instruction that is discussed in chapter 12.
+; Every line of its output shows an expression together with its value.
+
+.class public All
+.super java.lang.Object
+
+.method public static main(java.lang.String[]) void
+    .locals args
+    .limit stack  3
+; arithmetical and logical instructions
+    ldc           "7 + 3 = "
+    ldc           7
+    ldc           3
+    iadd
+    invokestatic  All.show(java.lang.String, int) void
+    ldc           "7 - 3 = "
+    ldc           7
+    ldc           3
+    isub
+    invokestatic  All.show(java.lang.String, int) void
+    ldc           "7 * 3 = "
+    ldc           7
+    ldc           3
+    imul
+    invokestatic  All.show(java.lang.String, int) void
+    ldc           "-5 / 2 = "
+    ldc           -5
+    ldc           2
+    idiv                ; rounds towards 0
+    invokestatic  All.show(java.lang.String, int) void
+    ldc           "-5 % 3 = "
+    ldc           -5
+    ldc           3
+    irem                ; the remainder has the sign of -5
+    invokestatic  All.show(java.lang.String, int) void
+    ldc           "12 & 10 = "
+    ldc           12
+    ldc           10
+    iand
+    invokestatic  All.show(java.lang.String, int) void
+    ldc           "12 | 10 = "
+    ldc           12
+    ldc           10
+    ior
+    invokestatic  All.show(java.lang.String, int) void
+    ldc           "12 ^ 10 = "
+    ldc           12
+    ldc           10
+    ixor
+    invokestatic  All.show(java.lang.String, int) void
+; shift instructions
+    ldc           "3 << 4 = "
+    bipush        3     ; bipush pushes a number from -128 to 127
+    bipush        4
+    ishl
+    invokestatic  All.show(java.lang.String, int) void
+    ldc           "1 << 33 = "
+    bipush        1
+    bipush        33
+    ishl                ; only the lowest 5 bits of 33 are used
+    invokestatic  All.show(java.lang.String, int) void
+    ldc           "-48 >> 4 = "
+    bipush        -48
+    bipush        4
+    ishr                ; the sign is preserved
+    invokestatic  All.show(java.lang.String, int) void
+; instructions to manipulate the stack
+    ldc           "6 * 6 = "
+    ldc           6
+    dup
+    imul
+    invokestatic  All.show(java.lang.String, int) void
+    ldc           "pushing 1 and 2 and popping leaves "
+    ldc           1
+    ldc           2
+    pop
+    invokestatic  All.show(java.lang.String, int) void
+    nop                 ; does nothing
+; methods using the branching instructions
+    ldc           "sum(36) = "
+    ldc           36
+    invokestatic  All.sum(int) int
+    invokestatic  All.show(java.lang.String, int) void
+    ldc           "power(2, 10) = "
+    ldc           2
+    ldc           10
+    invokestatic  All.power(int, int) int
+    invokestatic  All.show(java.lang.String, int) void
+    ldc           "gcd(84, 36) = "
+    ldc           84
+    ldc           36
+    invokestatic  All.gcd(int, int) int
+    invokestatic  All.show(java.lang.String, int) void
+    ldc           "max(3, 7) = "
+    ldc           3
+    ldc           7
+    invokestatic  All.max(int, int) int
+    invokestatic  All.show(java.lang.String, int) void
+    ldc           "min(3, 7) = "
+    ldc           3
+    ldc           7
+    invokestatic  All.min(int, int) int
+    invokestatic  All.show(java.lang.String, int) void
+    ldc           "sign(-5) = "
+    ldc           -5
+    invokestatic  All.sign(int) int
+    invokestatic  All.show(java.lang.String, int) void
+    ldc           "sign(0) = "
+    ldc           0
+    invokestatic  All.sign(int) int
+    invokestatic  All.show(java.lang.String, int) void
+    ldc           "sign(5) = "
+    ldc           5
+    invokestatic  All.sign(int) int
+    invokestatic  All.show(java.lang.String, int) void
+    return
+.end method
+
+; print text followed by value
+.method public static show(java.lang.String, int) void
+    .locals text, value
+    .limit stack  2
+    getstatic     java.lang.System.out java.io.PrintStream
+    aload         text  ; aload loads a reference, e.g. a string
+    invokevirtual java.io.PrintStream.print(java.lang.String) void
+    getstatic     java.lang.System.out java.io.PrintStream
+    iload         value
+    invokevirtual java.io.PrintStream.println(int) void
+    return
+.end method
+
+; the sum 1 + 2 + ... + n
+.method public static sum(int) int
+    .locals n, s, i
+    .limit stack  2
+    ldc       0
+    istore    s         ; s = 0;
+    ldc       1
+    istore    i         ; i = 1;
+loop:
+    iload     i
+    iload     n
+    if_icmpgt finish    ; if (i > n) goto finish;
+    iload     s
+    iload     i
+    iadd
+    istore    s         ; s = s + i;
+    iinc      i 1       ; i = i + 1;
+    goto      loop
+finish:
+    iload     s
+    ireturn             ; return s;
+.end method
+
+; b to the power of e, the loop condition is tested at the end of the loop
+.method public static power(int, int) int
+    .locals b, e, r, i
+    .limit stack  2
+    ldc       1
+    istore    r         ; r = 1;
+    ldc       0
+    istore    i         ; i = 0;
+    goto      test
+loop:
+    iload     r
+    iload     b
+    imul
+    istore    r         ; r = r * b;
+    iinc      i 1       ; i = i + 1;
+test:
+    iload     i
+    iload     e
+    if_icmpne loop      ; if (i != e) goto loop;
+    iload     r
+    ireturn             ; return r;
+.end method
+
+; the greatest common divisor of two positive numbers
+.method public static gcd(int, int) int
+    .locals a, b
+    .limit stack  2
+loop:
+    iload     a
+    iload     b
+    if_icmpeq finish    ; if (a == b) goto finish;
+    iload     a
+    iload     b
+    if_icmplt smaller   ; if (a < b) goto smaller;
+    iload     a
+    iload     b
+    isub
+    istore    a         ; a = a - b;
+    goto      loop
+smaller:
+    iload     b
+    iload     a
+    isub
+    istore    b         ; b = b - a;
+    goto      loop
+finish:
+    iload     a
+    ireturn             ; return a;
+.end method
+
+.method public static max(int, int) int
+    .locals a, b
+    .limit stack  2
+    iload     a
+    iload     b
+    if_icmpge first     ; if (a >= b) goto first;
+    iload     b
+    ireturn             ; return b;
+first:
+    iload     a
+    ireturn             ; return a;
+.end method
+
+.method public static min(int, int) int
+    .locals a, b
+    .limit stack  2
+    iload     a
+    iload     b
+    if_icmple first     ; if (a <= b) goto first;
+    iload     b
+    ireturn             ; return b;
+first:
+    iload     a
+    ireturn             ; return a;
+.end method
+
+; -1, 0, or 1, depending on the sign of n, which is the local variable 0
+.method public static sign(int) int
+    .limit locals 1
+    .limit stack  1
+    iload     0
+    iflt      negative  ; if (n < 0) goto negative;
+    iload     0
+    ifeq      zero      ; if (n == 0) goto zero;
+    ldc       1
+    ireturn             ; return 1;
+negative:
+    ldc       -1
+    ireturn             ; return -1;
+zero:
+    ldc       0
+    ireturn             ; return 0;
+.end method
