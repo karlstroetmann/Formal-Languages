@@ -1,0 +1,278 @@
+'use strict';
+
+// The browser side of DFA2RegExp.  The server computes all steps at once (see derivation.py for their
+// format); this script carries them out one by one and undoes them.
+
+const $ = (id) => document.getElementById(id);
+
+let steps = [];          // the steps of the current computation
+let done = 0;            // the number of steps carried out so far
+const lines = new Map(); // line number -> { block, pending, header, rows }
+let highlighted = [];    // the rows that are highlighted for the current step
+
+// A row is an object { cells, expr, plain }: the four cells of the row, the cell of its expression, and
+// the LaTeX code of the expression without colors.
+
+function tex(element, latex) {
+  katex.render(latex, element, { throwOnError: false });
+}
+
+function addCell(parent, cls) {
+  const div = document.createElement('div');
+  div.className = cls;
+  parent.appendChild(div);
+  return div;
+}
+
+function addCells(block) {
+  return ['lhs', 'rel', 'expr', 'rule'].map((cls) => addCell(block, cls));
+}
+
+function addLine(step) {
+  const block = document.createElement('div');
+  block.className = 'line';
+  $('formulas').appendChild(block);
+  const cells = addCells(block);
+  tex(cells[0], step.lhs);
+  tex(cells[1], '=');
+  tex(cells[2], step.pending);
+  const header = { cells, expr: cells[2], plain: step.pending };
+  lines.set(step.line, { block, pending: step.pending, header, rows: [] });
+}
+
+function removeLine(step) {
+  lines.get(step.line).block.remove();
+  lines.delete(step.line);
+}
+
+function addRow(step) {
+  const line = lines.get(step.line);
+  const cells = addCells(line.block);
+  tex(cells[1], step.rel);
+  tex(cells[2], step.plain);
+  for (const rule of step.rule) {
+    tex(addCell(cells[3], 'rule-item'), rule);
+  }
+  line.rows.push({ cells, expr: cells[2], plain: step.plain });
+  if (step.done) {
+    line.header.plain = step.done;
+    tex(line.header.expr, step.done);
+  }
+}
+
+function removeRow(step) {
+  const line = lines.get(step.line);
+  const row = line.rows.pop();
+  row.cells.forEach((cell) => cell.remove());
+  if (step.done) {
+    line.header.plain = line.pending;
+    tex(line.header.expr, line.pending);
+  }
+}
+
+// Highlight the rows that the step changed: the new row shows the parts the step created in blue and
+// the previous row shows the parts the step replaced in red.
+function highlight(step) {
+  const line = lines.get(step.line);
+  if (step.kind === 'line') {
+    mark(line.header, null);
+    line.header.expr.scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  const rows = line.rows;
+  const row = rows[rows.length - 1];
+  const previous = rows.length >= 2 ? rows[rows.length - 2] : line.header;
+  if (step.prev_marked) {
+    mark(previous, step.prev_marked);
+  }
+  mark(row, step.marked);
+  if (step.done) {
+    mark(line.header, null);
+    line.header.expr.scrollIntoView({ block: 'nearest' });
+  }
+  row.expr.scrollIntoView({ block: 'nearest' });
+}
+
+function mark(row, latex) {
+  row.cells.forEach((cell) => cell.classList.add('current'));
+  if (latex) {
+    tex(row.expr, latex);
+  }
+  highlighted.push(row);
+}
+
+function clearHighlight() {
+  for (const row of highlighted) {
+    row.cells.forEach((cell) => cell.classList.remove('current'));
+    tex(row.expr, row.plain);
+  }
+  highlighted = [];
+}
+
+function stepForward() {
+  if (done >= steps.length) {
+    return;
+  }
+  clearHighlight();
+  const step = steps[done];
+  if (step.kind === 'line') {
+    addLine(step);
+  } else {
+    addRow(step);
+  }
+  done += 1;
+  highlight(step);
+  update();
+}
+
+function stepBack() {
+  if (done === 0) {
+    return;
+  }
+  clearHighlight();
+  const step = steps[done - 1];
+  if (step.kind === 'line') {
+    removeLine(step);
+  } else {
+    removeRow(step);
+  }
+  done -= 1;
+  if (done > 0) {
+    highlight(steps[done - 1]);
+  } else {
+    mark(lines.get(0).header, null);
+    lines.get(0).header.expr.scrollIntoView({ block: 'nearest' });
+  }
+  update();
+}
+
+function update() {
+  $('step').disabled = done >= steps.length;
+  $('back').disabled = done === 0;
+  const status = $('status');
+  status.classList.remove('error');
+  if (steps.length === 0) {
+    status.textContent = '';
+  } else if (done === steps.length) {
+    status.textContent = `Step ${done} of ${steps.length}: r(F) has been computed.`;
+  } else if (steps[done].kind === 'line') {
+    status.textContent = `Step ${done} of ${steps.length}. Next: add a regular expression that is needed.`;
+  } else {
+    status.textContent = `Step ${done} of ${steps.length}. Next: compute the regular expressions.`;
+  }
+}
+
+function showError(message) {
+  const status = $('status');
+  status.textContent = message;
+  status.classList.add('error');
+}
+
+function showGraph(data) {
+  const graph = $('graph');
+  graph.innerHTML = data.svg;
+  const svg = graph.querySelector('svg');
+  svg.removeAttribute('width');
+  svg.removeAttribute('height');
+  svg.style.maxWidth = `${Math.round(data.width * 2.2)}px`;
+  const accepting = data.accepting.join(', ');
+  tex($('caption'), `\\Sigma = \\{\\mathtt{a}, \\mathtt{b}\\}, \\quad q_0 = 0, \\quad A = \\{${accepting}\\}`);
+}
+
+function maxTransitions() {
+  const n = parseInt($('n').value, 10);
+  return Number.isNaN(n) ? 0 : 2 * (n + 1);
+}
+
+async function startNew(seed = '') {
+  const n = parseInt($('n').value, 10);
+  const transitions = parseInt($('transitions').value, 10);
+  if (Number.isNaN(n) || n < 0 || n > 6) {
+    showError('n must be a number between 0 and 6.');
+    return;
+  }
+  if (Number.isNaN(transitions) || transitions < 0 || transitions > maxTransitions()) {
+    showError(`The number of transitions must be between 0 and ${maxTransitions()}.`);
+    return;
+  }
+  let data;
+  try {
+    const response = await fetch(`/api/start?n=${n}&transitions=${transitions}&seed=${seed}`);
+    data = await response.json();
+  } catch (e) {
+    showError('The program DFA2RegExp does not answer.  Is it still running?');
+    return;
+  }
+  if (data.error) {
+    showError(data.error);
+    return;
+  }
+  $('formulas').innerHTML = '';
+  lines.clear();
+  highlighted = [];
+  steps = data.steps;
+  done = 0;
+  showGraph(data);
+  addLine(data.first);
+  mark(lines.get(0).header, null);
+  update();
+}
+
+function onButton(id, action) {
+  const button = $(id);
+  // The buttons must not keep the focus, since a space would then press them again.
+  button.addEventListener('mousedown', (event) => event.preventDefault());
+  button.addEventListener('click', () => {
+    button.blur();
+    action();
+  });
+}
+
+onButton('start', () => startNew());
+onButton('step', stepForward);
+onButton('back', stepBack);
+
+$('n').addEventListener('input', () => {
+  $('transitions').max = maxTransitions();
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.target.tagName === 'INPUT') {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      event.target.blur();
+      startNew();
+    }
+    return;
+  }
+  if (event.key === ' ') {
+    event.preventDefault();
+    stepForward();
+  } else if (event.key === 'Backspace') {
+    event.preventDefault();
+    stepBack();
+  }
+});
+
+// The page can be opened with the parameters n, transitions, seed, and step, e.g.
+// http://127.0.0.1:8000/?n=2&transitions=4&seed=7&step=10.  Then it creates the DFA that the seed
+// determines and carries out the given number of steps.
+async function startFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  if (!params.has('n') && !params.has('seed')) {
+    return;
+  }
+  for (const id of ['n', 'transitions']) {
+    if (params.has(id)) {
+      $(id).value = params.get(id);
+    }
+  }
+  $('transitions').max = maxTransitions();
+  await startNew(params.get('seed') ?? '');
+  const count = parseInt(params.get('step') ?? '0', 10);
+  for (let i = 0; i < count; i += 1) {
+    stepForward();
+  }
+}
+
+startFromUrl();
