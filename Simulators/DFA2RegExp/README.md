@@ -42,6 +42,8 @@ It opens a page in your web browser.  The program keeps running in the terminal 
   that it undoes what `Next` has done.  In the middle of the computation of a line, it undoes the steps of
   this line that are done.
 - `Reset` undoes all steps, so that the computation for the same DFA starts again.
+- The line between the two panes can be dragged to change their widths; a double click on it restores
+  the original widths.  The browser remembers the widths.
 - `Open` reads a DFA in the notation of the notebooks (see `Edit`) from a file.  If the DFA has an error,
   the editor shows it with the line of the error selected.
 - `Save` writes the DFA in the notation of the notebooks to a file, whose name ends with `.py`: the text in
