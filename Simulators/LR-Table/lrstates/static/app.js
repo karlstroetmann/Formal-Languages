@@ -175,6 +175,23 @@ function stepBack() {
   update();
 }
 
+// Undo the steps back to the previous step where Next stops, so that Previous undoes what Next has done.
+// In the middle of the computation of a state, Previous undoes the steps of this state that are done.
+function previousState() {
+  if (done === 0) {
+    return;
+  }
+  clearHighlight();
+  do {
+    undo(steps[done - 1]);
+    done -= 1;
+  } while (done > 0 && !steps[done - 1].stop);
+  if (done > 0) {
+    highlight(steps[done - 1], records[records.length - 1]);
+  }
+  update();
+}
+
 // Undo all steps at once: the page shows the same grammar, as right after Start.
 function reset() {
   clearHighlight();
@@ -192,6 +209,7 @@ function update() {
   $('step').disabled = done >= steps.length;
   $('next').disabled = done >= steps.length;
   $('back').disabled = done === 0;
+  $('previous').disabled = done === 0;
   $('reset').disabled = done === 0;
   const status = $('status');
   status.classList.remove('error');
@@ -270,6 +288,7 @@ onButton('start', () => startNew());
 onButton('step', stepForward);
 onButton('next', nextState);
 onButton('back', stepBack);
+onButton('previous', previousState);
 onButton('reset', reset);
 
 $('variables').addEventListener('input', () => {
@@ -291,6 +310,9 @@ document.addEventListener('keydown', (event) => {
   } else if (event.key === ' ') {
     event.preventDefault();
     stepForward();
+  } else if (event.key === 'Backspace' && event.shiftKey) {
+    event.preventDefault();
+    previousState();
   } else if (event.key === 'Backspace') {
     event.preventDefault();
     stepBack();

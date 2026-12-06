@@ -52,6 +52,9 @@ It opens a page in your web browser.  The program keeps running in the terminal 
   of a state has already begun, `Next` completes it.  During the examination for conflicts, `Next` is the
   same as `Step`.
 - `Back` (or the backspace key) undoes the last step.
+- `Previous` (or Shift and the backspace key) undoes the steps back to the previous state, so that it
+  undoes what `Next` has done.  In the middle of the computation of a state, it undoes the steps of this
+  state that are done.
 - `Reset` undoes all steps, so that the computation for the same grammar starts again.
 
 The page can also be opened with parameters, e.g. `http://127.0.0.1:8000/?variables=3&rules=5&seed=4&step=10`:
