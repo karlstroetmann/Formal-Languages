@@ -14,18 +14,24 @@ SIGMA = ('a', 'b')
 
 @dataclass(frozen=True)
 class DFA:
-    """A DFA with the states 0, ..., n and the start state 0.
+    """A DFA whose states are numbers.  As in the lecture notes, the states are q_0, ..., q_n, where q_0 is
+    the start state: states lists the start state first and then the other states in increasing order.
+    Random DFAs have the states 0, ..., n.
 
     The transition function delta need not be total: a missing entry means that there is no transition.
     """
-    n:         int
+    states:    tuple[int, ...]
     sigma:     tuple[str, ...]
     delta:     dict[tuple[int, str], int]
     accepting: frozenset[int]
 
     @property
-    def states(self) -> range:
-        return range(self.n + 1)
+    def n(self) -> int:
+        return len(self.states) - 1
+
+    @property
+    def start(self) -> int:
+        return self.states[0]
 
 
 def max_transitions(n: int) -> int:
@@ -63,7 +69,7 @@ def random_dfa(n: int, transitions: int, rng: random.Random) -> DFA:
         delta[source] = rng.choice(states)
     count = rng.randint(1, max(1, (n + 1) // 2))
     accepting = frozenset(rng.sample(states, count))
-    return DFA(n, SIGMA, dict(sorted(delta.items())), accepting)
+    return DFA(tuple(states), SIGMA, dict(sorted(delta.items())), accepting)
 
 
 def to_svg(dfa: DFA) -> str:
@@ -78,7 +84,7 @@ def to_svg(dfa: DFA) -> str:
     dot.node('start', label='', shape='point', width='0.08', color='#1565c0')
     for q in dfa.states:
         dot.node(str(q), shape='doublecircle' if q in dfa.accepting else 'circle')
-    dot.edge('start', '0')
+    dot.edge('start', str(dfa.start))
     labels: dict[tuple[int, int], list[str]] = {}
     for (p, c), q in dfa.delta.items():
         labels.setdefault((p, q), []).append(c)
@@ -86,6 +92,13 @@ def to_svg(dfa: DFA) -> str:
         dot.edge(str(p), str(q), label=' ' + ', '.join(chars) + ' ')
     svg = dot.pipe(format='svg', encoding='utf-8')
     return svg[svg.index('<svg'):]
+
+
+def caption_latex(dfa: DFA) -> str:
+    """The LaTeX code of the alphabet, the start state, and the accepting states of dfa."""
+    sigma = ', '.join(rf'\mathtt{{{c}}}' for c in dfa.sigma)
+    accepting = ', '.join(str(q) for q in sorted(dfa.accepting))
+    return rf'\Sigma = \{{{sigma}\}}, \quad q_0 = {dfa.start}, \quad A = \{{{accepting}\}}'
 
 
 def svg_width(svg: str) -> float:

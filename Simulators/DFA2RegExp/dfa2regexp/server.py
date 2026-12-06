@@ -1,7 +1,8 @@
 """The command DFA2RegExp: a local web server that shows the simulator in the browser.
 
-The browser asks the server for a random DFA.  The server computes all steps of the conversion of this DFA
-into a regular expression at once.  Then the browser replays these steps one by one and undoes them.
+The browser asks the server for a random DFA or sends it a DFA that has been edited.  The server computes
+all steps of the conversion of this DFA into a regular expression at once.  Then the browser replays these
+steps one by one and undoes them.
 """
 
 from __future__ import annotations
@@ -19,7 +20,8 @@ from urllib.parse import parse_qs, urlparse
 from graphviz import ExecutableNotFound
 
 from .derivation import derive
-from .dfa import random_dfa, svg_width, to_svg
+from .dfa import DFA, caption_latex, random_dfa, svg_width, to_svg
+from .notation import MAX_LENGTH, DFAError, parse_dfa, to_python
 
 STATIC = Path(__file__).parent / 'static'
 MAX_N  = 6
@@ -32,16 +34,30 @@ CONTENT_TYPES = {
 }
 
 
+def answer(dfa: DFA, text: str) -> dict[str, object]:
+    """The answer to the browser: the graph of dfa, its alphabet, start state, and accepting states, its text
+    in the notation of the notebooks, and the steps that convert it into a regular expression.
+    """
+    svg = to_svg(dfa)
+    first, steps = derive(dfa)
+    return {'svg': svg, 'width': svg_width(svg), 'caption': caption_latex(dfa), 'text': text,
+            'first': first, 'steps': steps}
+
+
 def start(n: int, transitions: int, seed: int | None) -> dict[str, object]:
     """Create a random DFA and compute the steps that convert it into a regular expression."""
     if not 0 <= n <= MAX_N:
         raise ValueError(f'n must be between 0 and {MAX_N}')
     rng = random.Random(seed)
     dfa = random_dfa(n, transitions, rng)
-    svg = to_svg(dfa)
-    first, steps = derive(dfa)
-    return {'svg': svg, 'width': svg_width(svg), 'n': n, 'accepting': sorted(dfa.accepting),
-            'first': first, 'steps': steps}
+    return answer(dfa, to_python(dfa))
+
+
+def edited(text: str) -> dict[str, object]:
+    """Read a DFA in the notation of the notebooks and compute the steps that convert it into a regular
+    expression.
+    """
+    return answer(parse_dfa(text), text)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -61,6 +77,26 @@ class Handler(BaseHTTPRequestHandler):
             self.send_start(parse_qs(url.query))
         else:
             self.send_error(HTTPStatus.NOT_FOUND)
+
+    def do_POST(self) -> None:
+        if urlparse(self.path).path != '/api/dfa':
+            self.send_error(HTTPStatus.NOT_FOUND)
+            return
+        length = int(self.headers.get('Content-Length') or 0)
+        if length > 8 * MAX_LENGTH:
+            self.send_error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+            return
+        answer: dict[str, object]
+        try:
+            text = json.loads(self.rfile.read(length).decode('utf-8')).get('text', '')
+            answer = edited(str(text))
+        except DFAError as e:
+            answer = {'error': str(e), 'line': e.line}
+        except (ValueError, AttributeError) as e:
+            answer = {'error': str(e)}
+        except ExecutableNotFound:
+            answer = {'error': 'Graphviz is not installed: the program "dot" was not found.'}
+        self.send_bytes(json.dumps(answer).encode('utf-8'), 'application/json')
 
     def send_start(self, query: dict[str, list[str]]) -> None:
         try:

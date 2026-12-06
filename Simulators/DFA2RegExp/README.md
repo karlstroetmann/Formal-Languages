@@ -42,6 +42,29 @@ It opens a page in your web browser.  The program keeps running in the terminal 
   that it undoes what `Next` has done.  In the middle of the computation of a line, it undoes the steps of
   this line that are done.
 - `Reset` undoes all steps, so that the computation for the same DFA starts again.
+- `Open` reads a DFA in the notation of the notebooks (see `Edit`) from a file.  If the DFA has an error,
+  the editor shows it with the line of the error selected.
+- `Save` writes the DFA in the notation of the notebooks to a file, whose name ends with `.py`: the text in
+  the editor if it is open, and the DFA shown otherwise.  Browsers that can show a dialog for saving files,
+  like Chrome, ask for the file; other browsers download it.
+- `Edit` replaces the graph of the DFA by an editor that contains the DFA in the notation of the
+  notebooks, e.g.
+
+  ```
+  delta = { (0, 'a'): 1,
+            (1, 'b'): 0
+          }
+  F = {0, 1}, {'a', 'b'}, delta, 0, {1}
+  ```
+
+  `F` is the tuple `Q, Σ, delta, q0, A` of the states, the alphabet, the transition function, the start
+  state, and the accepting states.  The text is not executed: it may only consist of assignments whose
+  values are built from integers, strings, tuples, sets, dictionaries, `set()`, and names assigned before.
+  The states must be integers, at most 7 of them, and the characters letters or digits; the transition
+  function need not be total.  As in the lecture notes, the states are `q0, ..., qn`, where `q0` is the
+  start state and the other states follow in increasing order.  `Apply` reads the edited DFA: if it is
+  correct, its graph is shown and the computation starts again for it; otherwise, the line with the error
+  is selected.  `Cancel` closes the editor and keeps the DFA.
 
 The program uses [KaTeX](https://katex.org) to typeset the formulas.  KaTeX is included in the directory
 `dfa2regexp/static/katex` and is distributed under the MIT license.

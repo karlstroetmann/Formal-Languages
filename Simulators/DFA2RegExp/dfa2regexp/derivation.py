@@ -1,13 +1,15 @@
 """The step-by-step computation of a regular expression r(F) for a DFA F.
 
-The states of F are 0, ..., n and r^(k)(p, q) describes the strings that take F from p to q while only
-visiting the states 0, ..., k-1 in-between.  Then
+The states of F are q_0, ..., q_n, where q_0 is the start state, and r^(k)(p, q) describes the strings
+that take F from p to q while only visiting the states q_0, ..., q_(k-1) in-between.  Then
 
-    r(F) = r^(n+1)(0, t_1) + ... + r^(n+1)(0, t_m),
+    r(F) = r^(n+1)(q_0, t_1) + ... + r^(n+1)(q_0, t_m),
 
 where t_1, ..., t_m are the accepting states, and
 
-    r^(k+1)(p, q) = r^(k)(p, q) + r^(k)(p, k) ⋅ (r^(k)(k, k))* ⋅ r^(k)(k, q).
+    r^(k+1)(p, q) = r^(k)(p, q) + r^(k)(p, q_k) ⋅ (r^(k)(q_k, q_k))* ⋅ r^(k)(q_k, q).
+
+For random DFAs, the states are 0, ..., n, so that q_k = k.
 
 The computation consists of a list of steps:
 1. Starting with r(F), every step adds the definition of one of the regular expressions r^(k)(p, q) that
@@ -43,15 +45,20 @@ UNKNOWN = r'\mathord{?}'
 PENDING = ' = ' + UNKNOWN
 
 
-def needed(ref: Ref) -> list[Ref]:
-    """The regular expressions that occur in the definition of ref, where ref.k > 0."""
+def needed(ref: Ref, states: tuple[int, ...]) -> list[Ref]:
+    """The regular expressions that occur in the definition of ref, where ref.k > 0 and states are the
+    states q_0, ..., q_n.
+    """
     k = ref.k - 1
-    return [Ref(k, ref.p, ref.q), Ref(k, ref.p, k), Ref(k, k, k), Ref(k, k, ref.q)]
+    qk = states[k]
+    return [Ref(k, ref.p, ref.q), Ref(k, ref.p, qk), Ref(k, qk, qk), Ref(k, qk, ref.q)]
 
 
-def definition(ref: Ref) -> RegExp:
-    """The right-hand side of the definition r^(k+1)(p, q) = r^(k)(p, q) + r^(k)(p, k) ⋅ (r^(k)(k, k))* ⋅ r^(k)(k, q)."""
-    rpq, rpk, rkk, rkq = needed(ref)
+def definition(ref: Ref, states: tuple[int, ...]) -> RegExp:
+    """The right-hand side of the definition
+    r^(k+1)(p, q) = r^(k)(p, q) + r^(k)(p, q_k) ⋅ (r^(k)(q_k, q_k))* ⋅ r^(k)(q_k, q).
+    """
+    rpq, rpk, rkk, rkq = needed(ref, states)
     return Sum((rpq, Prod((rpk, Star(rkk), rkq))))
 
 
@@ -121,7 +128,8 @@ def computation(line: int, start: RegExp, rel: str, rule: list[str], head: str
 
 def derive(dfa: DFA) -> tuple[Step, list[Step]]:
     """The line that defines r(F) and the steps that compute it."""
-    tops = [Ref(dfa.n + 1, 0, t) for t in sorted(dfa.accepting)]
+    states = dfa.states
+    tops = [Ref(dfa.n + 1, dfa.start, t) for t in sorted(dfa.accepting)]
     goal = mk_sum(tops)
     first: Step = {'kind': 'line', 'line': 0, 'lhs': 'r(F)', 'pending': to_latex(goal) + PENDING, 'level': None}
     # Phase 1: collect the needed regular expressions breadth-first, so that k decreases.
@@ -132,14 +140,14 @@ def derive(dfa: DFA) -> tuple[Step, list[Step]]:
         ref = queue.popleft()
         order.append(ref)
         if ref.k > 0:
-            for r in needed(ref):
+            for r in needed(ref, states):
                 if r not in seen:
                     seen.add(r)
                     queue.append(r)
     number = {ref: i + 1 for i, ref in enumerate(order)}
     steps: list[Step] = []
     for ref in order:
-        pending = (to_latex(definition(ref)) if ref.k > 0 else base_definition(ref)) + PENDING
+        pending = (to_latex(definition(ref, states)) if ref.k > 0 else base_definition(ref)) + PENDING
         steps.append({'kind': 'line', 'line': number[ref], 'lhs': ref_latex(ref), 'pending': pending,
                       'level': ref.k})
     # Phase 2: compute the regular expressions bottom-up, line by line within a level.
@@ -150,9 +158,9 @@ def derive(dfa: DFA) -> tuple[Step, list[Step]]:
             start = base_case(dfa, ref)
             rel, rules, head = EQ, [], base_definition(ref)
         else:
-            start = substitute(definition(ref), values)
-            rel, rules = substitution(needed(ref), values, exact)
-            head = to_latex(definition(ref))
+            start = substitute(definition(ref, states), values)
+            rel, rules = substitution(needed(ref, states), values, exact)
+            head = to_latex(definition(ref, states))
         more, values[ref], exact[ref] = computation(number[ref], start, rel, rules, head)
         steps += more
     rel, rules = substitution(tops, values, exact)

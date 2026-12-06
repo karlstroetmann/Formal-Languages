@@ -6,6 +6,9 @@
 const $ = (id) => document.getElementById(id);
 
 let first = null;        // the line of r(F), which the computation starts with
+let dfaText = '';        // the DFA in the notation of the notebooks, which the editor starts with
+let fileName = '';       // the name of the file the DFA was opened from or saved to
+let editorName = '';     // the name of the file whose text the editor shows, if it has an error
 let steps = [];          // the steps of the current computation
 let done = 0;            // the number of steps carried out so far
 const lines = new Map(); // line number -> { block, pending, header, rows }
@@ -214,8 +217,9 @@ function update() {
   $('back').disabled = done === 0;
   $('previous').disabled = done === 0;
   $('reset').disabled = done === 0;
+  $('save').disabled = dfaText === '' && $('editor').hidden;
   const status = $('status');
-  status.classList.remove('error');
+  status.classList.remove('error', 'notice');
   if (steps.length === 0) {
     status.textContent = '';
   } else if (done === steps.length) {
@@ -233,15 +237,151 @@ function showError(message) {
   status.classList.add('error');
 }
 
+// The editor replaces the graph of the DFA by its text in the notation of the notebooks.
+function openEditor(text = dfaText) {
+  $('dfa-text').value = text;
+  $('view').hidden = true;
+  $('edit').hidden = true;
+  $('editor').hidden = false;
+  $('dfa-text').focus();
+  update();
+}
+
+function closeEditor() {
+  editorName = '';
+  $('editor').hidden = true;
+  $('view').hidden = false;
+  $('edit').hidden = false;
+  update();
+}
+
+function showMessage(message) {
+  const status = $('status');
+  status.classList.remove('error');
+  status.textContent = message;
+  status.classList.add('notice');
+}
+
+// Select the line with the given number in the editor, so that an error can be found.
+function selectLine(number) {
+  const textarea = $('dfa-text');
+  const lines = textarea.value.split('\n');
+  const index = Math.min(Math.max(number, 1), lines.length) - 1;
+  const start = lines.slice(0, index).reduce((sum, line) => sum + line.length + 1, 0);
+  textarea.focus();
+  textarea.setSelectionRange(start, start + lines[index].length);
+}
+
+// Send a DFA in the notation of the notebooks to the server.  If it is correct, it replaces the DFA and the
+// computation starts again; otherwise, the editor shows the DFA with the line of the error selected.  The
+// result tells whether the DFA is correct.
+async function useDFA(text, prefix = '') {
+  let data;
+  try {
+    const response = await fetch('/api/dfa', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    });
+    data = await response.json();
+  } catch (e) {
+    showError('The program DFA2RegExp does not answer.  Is it still running?');
+    return false;
+  }
+  if (data.error) {
+    if ($('editor').hidden || $('dfa-text').value !== text) {
+      openEditor(text);
+    }
+    showError(prefix + data.error);
+    if (data.line) {
+      selectLine(data.line);
+    }
+    return false;
+  }
+  if (editorName) {
+    fileName = editorName;
+  }
+  first = data.first;
+  steps = data.steps;
+  showGraph(data);
+  reset();
+  return true;
+}
+
+function applyDFA() {
+  useDFA($('dfa-text').value);
+}
+
+const FILE_TYPES = [{ description: 'DFA in the notation of the notebooks', accept: { 'text/plain': ['.py'] } }];
+
+// Open a file with a DFA in the notation of the notebooks.  Browsers that can show a dialog for files
+// (e.g. Chrome) use it; the other browsers use an invisible input element for files.
+async function openFile() {
+  if (window.showOpenFilePicker) {
+    let handle;
+    try {
+      [handle] = await window.showOpenFilePicker({ types: FILE_TYPES });
+    } catch (e) {
+      return;       // the dialog was cancelled
+    }
+    readFile(await handle.getFile());
+  } else {
+    $('file').click();
+  }
+}
+
+async function readFile(file) {
+  const text = await file.text();
+  if (await useDFA(text, `${file.name}: `)) {
+    fileName = file.name;
+  } else {
+    editorName = file.name;
+  }
+}
+
+// Save the DFA in a file: the text in the editor if it is open, and the DFA shown otherwise.  Browsers
+// that can show a dialog for saving (e.g. Chrome) use it; the other browsers download the file.
+async function saveFile() {
+  const editing = !$('editor').hidden;
+  const text = editing ? $('dfa-text').value : dfaText;
+  const suggested = (editing && editorName) || fileName || 'dfa.py';
+  if (window.showSaveFilePicker) {
+    let handle;
+    try {
+      handle = await window.showSaveFilePicker({ suggestedName: suggested, types: FILE_TYPES });
+    } catch (e) {
+      return;       // the dialog was cancelled
+    }
+    try {
+      const writable = await handle.createWritable();
+      await writable.write(text);
+      await writable.close();
+    } catch (e) {
+      showError(`The file ${handle.name} could not be written: ${e.message}`);
+      return;
+    }
+    fileName = handle.name;
+    showMessage(`The DFA has been saved in the file ${handle.name}.`);
+  } else {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    link.download = suggested;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    showMessage(`The DFA has been downloaded as ${suggested}.`);
+  }
+}
+
 function showGraph(data) {
+  dfaText = data.text;
+  closeEditor();
   const graph = $('graph');
   graph.innerHTML = data.svg;
   const svg = graph.querySelector('svg');
   svg.removeAttribute('width');
   svg.removeAttribute('height');
   svg.style.maxWidth = `${Math.round(data.width * 2.2)}px`;
-  const accepting = data.accepting.join(', ');
-  tex($('caption'), `\\Sigma = \\{\\mathtt{a}, \\mathtt{b}\\}, \\quad q_0 = 0, \\quad A = \\{${accepting}\\}`);
+  tex($('caption'), data.caption);
 }
 
 function maxTransitions() {
@@ -274,6 +414,7 @@ async function startNew(seed = '') {
   }
   first = data.first;
   steps = data.steps;
+  fileName = '';
   showGraph(data);
   reset();
 }
@@ -289,17 +430,34 @@ function onButton(id, action) {
 }
 
 onButton('start', () => startNew());
+onButton('open', openFile);
+onButton('save', saveFile);
 onButton('step', stepForward);
 onButton('next', nextLine);
 onButton('back', stepBack);
 onButton('previous', previousLine);
 onButton('reset', reset);
+onButton('edit', () => openEditor());
+onButton('apply', applyDFA);
+onButton('cancel', closeEditor);
+
+$('file').addEventListener('change', () => {
+  const file = $('file').files[0];
+  $('file').value = '';
+  if (file) {
+    readFile(file);
+  }
+});
 
 $('n').addEventListener('input', () => {
   $('transitions').max = maxTransitions();
 });
 
 document.addEventListener('keydown', (event) => {
+  // In the editor, all keys are typed into the DFA.
+  if (event.target.tagName === 'TEXTAREA') {
+    return;
+  }
   if (event.target.tagName === 'INPUT') {
     if (event.key === 'Enter') {
       event.preventDefault();
