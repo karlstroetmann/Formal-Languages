@@ -11,6 +11,8 @@ const blocks = new Map(); // the name of a block -> its element
 let records = [];        // for every step carried out: the elements and rows it has created
 let highlighted = [];    // the rows that are highlighted for the current step
 let grammarText = '';    // the grammar in Larkita syntax, which the editor starts with
+let fileName = '';       // the name of the file the grammar was opened from or saved to
+let editorName = '';     // the name of the file whose text the editor shows, if it has an error
 
 // KaTeX has no slanted font: the names of functions like closure and goto, which the lecture notes set with
 // \textsl, are set in italics.
@@ -136,21 +138,15 @@ function clearHighlight() {
   document.querySelectorAll('#graph .current').forEach((element) => element.classList.remove('current'));
 }
 
-function stepForward() {
-  if (done >= steps.length) {
-    return;
-  }
-  clearHighlight();
-  carryOut(steps[done]);
-  done += 1;
-  highlight(steps[done - 1], records[records.length - 1]);
-  update();
+// Without micro steps, a step ends after the closure of a state, after a goto that yields a state found
+// before, and after every step of the examination for conflicts: these steps have the key stop.
+function micro() {
+  return $('micro').checked;
 }
 
-// Carry out the steps up to the end of the next state at once: the steps that compute the closure of the
-// state, together with the gotos that yield states found before.  During the examination for conflicts,
-// Next is the same as Step.  Only the last step is highlighted.
-function nextState() {
+// Carry out the next step: a micro step or, without micro steps, all micro steps up to the next stop.
+// Only the last micro step is highlighted.
+function stepForward() {
   if (done >= steps.length) {
     return;
   }
@@ -158,27 +154,13 @@ function nextState() {
   do {
     carryOut(steps[done]);
     done += 1;
-  } while (done < steps.length && !steps[done - 1].stop);
+  } while (!micro() && done < steps.length && !steps[done - 1].stop);
   highlight(steps[done - 1], records[records.length - 1]);
   update();
 }
 
+// Undo the last step: a micro step or, without micro steps, all micro steps back to the previous stop.
 function stepBack() {
-  if (done === 0) {
-    return;
-  }
-  clearHighlight();
-  undo(steps[done - 1]);
-  done -= 1;
-  if (done > 0) {
-    highlight(steps[done - 1], records[records.length - 1]);
-  }
-  update();
-}
-
-// Undo the steps back to the previous step where Next stops, so that Previous undoes what Next has done.
-// In the middle of the computation of a state, Previous undoes the steps of this state that are done.
-function previousState() {
   if (done === 0) {
     return;
   }
@@ -186,14 +168,14 @@ function previousState() {
   do {
     undo(steps[done - 1]);
     done -= 1;
-  } while (done > 0 && !steps[done - 1].stop);
+  } while (!micro() && done > 0 && !steps[done - 1].stop);
   if (done > 0) {
     highlight(steps[done - 1], records[records.length - 1]);
   }
   update();
 }
 
-// Undo all steps at once: the page shows the same grammar, as right after Start.
+// Undo all steps at once: the page shows the same grammar as right after it was created or opened.
 function reset() {
   clearHighlight();
   $('steps').innerHTML = '';
@@ -208,18 +190,29 @@ function reset() {
 
 function update() {
   $('step').disabled = done >= steps.length;
-  $('next').disabled = done >= steps.length;
   $('back').disabled = done === 0;
-  $('previous').disabled = done === 0;
   $('reset').disabled = done === 0;
+  $('save').disabled = grammarText === '' && $('editor').hidden;
   const status = $('status');
   status.classList.remove('error', 'notice');
   if (steps.length === 0) {
     status.textContent = '';
-  } else if (done === steps.length) {
-    status.textContent = `Step ${done} of ${steps.length}: the computation is finished.`;
+    return;
+  }
+  let count = done;
+  let total = steps.length;
+  let kind = 'Micro step';
+  if (!micro()) {
+    count = steps.slice(0, done).filter((step) => step.stop).length;
+    total = steps.filter((step) => step.stop).length;
+    kind = 'Step';
+  }
+  if (done === steps.length) {
+    status.textContent = `${kind} ${count} of ${total}: the computation is finished.`;
+  } else if (!micro() && done > 0 && !steps[done - 1].stop) {
+    status.textContent = `${kind} ${count} of ${total}. Next: complete the current step.`;
   } else {
-    status.textContent = `Step ${done} of ${steps.length}. Next: ${steps[done].desc}.`;
+    status.textContent = `${kind} ${count} of ${total}. Next: ${steps[done].desc}.`;
   }
 }
 
@@ -230,28 +223,36 @@ function showError(message) {
   status.classList.add('error');
 }
 
+function showMessage(message) {
+  const status = $('status');
+  status.classList.remove('error');
+  status.textContent = message;
+  status.classList.add('notice');
+}
+
 // Show the notices about the parts of an edited grammar that have been ignored in the status line.
 function showNotices(notices) {
   if (notices.length > 0) {
-    const status = $('status');
-    status.textContent = `${notices.join(' ')} ${status.textContent}`;
-    status.classList.add('notice');
+    showMessage(`${notices.join(' ')} ${$('status').textContent}`);
   }
 }
 
 // The editor replaces the grammar, which is shown as a formula, by its text in Larkita syntax.
-function openEditor() {
-  $('grammar-text').value = grammarText;
+function openEditor(text = grammarText) {
+  $('grammar-text').value = text;
   $('grammar').hidden = true;
   $('edit').hidden = true;
   $('editor').hidden = false;
   $('grammar-text').focus();
+  update();
 }
 
 function closeEditor() {
+  editorName = '';
   $('editor').hidden = true;
   $('grammar').hidden = false;
   $('edit').hidden = false;
+  update();
 }
 
 // Select the line with the given number in the editor, so that an error can be found.
@@ -264,10 +265,10 @@ function selectLine(number) {
   textarea.setSelectionRange(start, start + lines[index].length);
 }
 
-// Send the edited grammar to the server.  If it is correct, it replaces the grammar and the computation
-// starts again; otherwise, the editor stays open and the line with the error is selected.
-async function saveGrammar() {
-  const text = $('grammar-text').value;
+// Send a grammar in Larkita syntax to the server.  If it is correct, it replaces the grammar and the
+// computation starts again; otherwise, the editor shows the grammar with the line of the error selected.
+// The result tells whether the grammar is correct.
+async function useGrammar(text, prefix = '') {
   let data;
   try {
     const response = await fetch('/api/grammar', {
@@ -278,19 +279,90 @@ async function saveGrammar() {
     data = await response.json();
   } catch (e) {
     showError('The program LRStates does not answer.  Is it still running?');
-    return;
+    return false;
   }
   if (data.error) {
-    showError(data.error);
+    if ($('editor').hidden || $('grammar-text').value !== text) {
+      openEditor(text);
+    }
+    showError(prefix + data.error);
     if (data.line) {
       selectLine(data.line);
     }
-    return;
+    return false;
+  }
+  if (editorName) {
+    fileName = editorName;
   }
   steps = data.steps;
   showGrammar(data);
   reset();
   showNotices(data.notices);
+  return true;
+}
+
+function applyGrammar() {
+  useGrammar($('grammar-text').value);
+}
+
+// Open a file with a grammar in Larkita syntax.  Browsers that can show a dialog for files (e.g. Chrome)
+// use it; the other browsers use an invisible input element for files.
+async function openFile() {
+  if (window.showOpenFilePicker) {
+    let handle;
+    try {
+      [handle] = await window.showOpenFilePicker({ types: FILE_TYPES });
+    } catch (e) {
+      return;       // the dialog was cancelled
+    }
+    readFile(await handle.getFile());
+  } else {
+    $('file').click();
+  }
+}
+
+async function readFile(file) {
+  const text = await file.text();
+  if (await useGrammar(text, `${file.name}: `)) {
+    fileName = file.name;
+  } else {
+    editorName = file.name;
+  }
+}
+
+const FILE_TYPES = [{ description: 'Larkita grammar', accept: { 'text/plain': ['.lark'] } }];
+
+// Save the grammar in a file: the text in the editor if it is open, and the grammar shown otherwise.
+// Browsers that can show a dialog for saving (e.g. Chrome) use it; the other browsers download the file.
+async function saveFile() {
+  const editing = !$('editor').hidden;
+  const text = editing ? $('grammar-text').value : grammarText;
+  const suggested = (editing && editorName) || fileName || 'grammar.lark';
+  if (window.showSaveFilePicker) {
+    let handle;
+    try {
+      handle = await window.showSaveFilePicker({ suggestedName: suggested, types: FILE_TYPES });
+    } catch (e) {
+      return;       // the dialog was cancelled
+    }
+    try {
+      const writable = await handle.createWritable();
+      await writable.write(text);
+      await writable.close();
+    } catch (e) {
+      showError(`The file ${handle.name} could not be written: ${e.message}`);
+      return;
+    }
+    fileName = handle.name;
+    showMessage(`The grammar has been saved in the file ${handle.name}.`);
+  } else {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    link.download = suggested;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    showMessage(`The grammar has been downloaded as ${suggested}.`);
+  }
 }
 
 function showGrammar(data) {
@@ -313,7 +385,8 @@ function showGrammar(data) {
   svg.style.maxWidth = `${Math.round(data.width * 1.5)}px`;
 }
 
-async function startNew(seed = '') {
+// Create a random grammar with the numbers of variables and rules given.
+async function createGrammar(seed = '') {
   const variables = parseInt($('variables').value, 10);
   const rules = parseInt($('rules').value, 10);
   if (Number.isNaN(variables) || variables < 1 || variables > 5) {
@@ -337,6 +410,7 @@ async function startNew(seed = '') {
     return;
   }
   steps = data.steps;
+  fileName = '';
   showGrammar(data);
   reset();
 }
@@ -351,15 +425,29 @@ function onButton(id, action) {
   });
 }
 
-onButton('start', () => startNew());
+onButton('create', () => createGrammar());
+onButton('open', openFile);
+onButton('save', saveFile);
 onButton('step', stepForward);
-onButton('next', nextState);
 onButton('back', stepBack);
-onButton('previous', previousState);
 onButton('reset', reset);
-onButton('edit', openEditor);
-onButton('save', saveGrammar);
+onButton('edit', () => openEditor());
+onButton('apply', applyGrammar);
 onButton('cancel', closeEditor);
+
+$('file').addEventListener('change', () => {
+  const file = $('file').files[0];
+  $('file').value = '';
+  if (file) {
+    readFile(file);
+  }
+});
+
+// The switch must not keep the focus either, since a space would then toggle it.
+$('micro').addEventListener('change', () => {
+  $('micro').blur();
+  update();
+});
 
 $('variables').addEventListener('input', () => {
   $('rules').min = $('variables').value;
@@ -370,34 +458,29 @@ document.addEventListener('keydown', (event) => {
   if (event.target.tagName === 'TEXTAREA') {
     return;
   }
-  if (event.target.tagName === 'INPUT') {
+  if (event.target.tagName === 'INPUT' && event.target.type === 'number') {
     if (event.key === 'Enter') {
       event.preventDefault();
       event.target.blur();
-      startNew();
+      createGrammar();
     }
     return;
   }
-  if (event.key === ' ' && event.shiftKey) {
-    event.preventDefault();
-    nextState();
-  } else if (event.key === ' ') {
+  if (event.key === ' ') {
     event.preventDefault();
     stepForward();
-  } else if (event.key === 'Backspace' && event.shiftKey) {
-    event.preventDefault();
-    previousState();
   } else if (event.key === 'Backspace') {
     event.preventDefault();
     stepBack();
   }
 });
 
-// The page can be opened with the parameters variables, rules, seed, and step, e.g.
-// http://127.0.0.1:8000/?variables=3&rules=5&seed=7&step=10.  Then it creates the grammar that the seed
-// determines and carries out the given number of steps.
+// The page can be opened with the parameters variables, rules, seed, micro, and step, e.g.
+// http://127.0.0.1:8000/?variables=3&rules=5&seed=7&micro=1&step=10.  Then it creates the grammar that the
+// seed determines and carries out the given number of steps, which are micro steps if micro is 1.
 async function startFromUrl() {
   const params = new URLSearchParams(window.location.search);
+  $('micro').checked = params.get('micro') === '1';
   if (!params.has('variables') && !params.has('seed')) {
     return;
   }
@@ -406,11 +489,12 @@ async function startFromUrl() {
       $(id).value = params.get(id);
     }
   }
-  await startNew(params.get('seed') ?? '');
+  await createGrammar(params.get('seed') ?? '');
   const count = parseInt(params.get('step') ?? '0', 10);
   for (let i = 0; i < count; i += 1) {
     stepForward();
   }
 }
 
+update();
 startFromUrl();

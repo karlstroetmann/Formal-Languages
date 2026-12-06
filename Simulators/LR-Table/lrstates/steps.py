@@ -7,9 +7,10 @@ Every step is a dictionary that the browser carries out and undoes.  It has the 
 Both kinds of steps have the keys "rows", the rows they add, "reveal", the elements of the graph of the
 states that become visible, "flag", the elements of the graph that are marked as conflicts, "focus", the
 elements of the graph that are highlighted while the step is the current one, "desc", which describes
-the step for the status line, and "stop", which tells whether the buttons Next and Previous stop after the
-step.  They stop when a new state is complete, when all states are found, and after every step of the
-examination for conflicts.
+the step for the status line, and "stop".  The steps described here are the micro steps.  Without micro
+steps, the browser carries out all micro steps up to the next one whose key "stop" is True: the closure of a
+new state, a goto that yields a state found before, and every step of the examination for conflicts each
+form one step.
 
 A row is a dictionary with the keys "lhs", "rel", "expr", "marked", "rule", and "cls".  "expr" is a list of
 pieces; the browser may break the line between two pieces.  While the step is the current one, the row
@@ -66,16 +67,16 @@ def emr_latex(e: EMR) -> str:
 
 
 def set_pieces(items: list[str], prefix: str = '', suffix: str = '') -> list[str]:
-    """The pieces of the formula prefix {items} suffix, one piece per element, so that the line can be
-    broken between the elements.
+    """The pieces of the formula prefix {items} suffix: the prefix and every element are pieces of their own,
+    so that the line can be broken after the prefix and between the elements.
     """
     if not items:
         return [m(prefix + r'\{\}' + suffix)]
-    pieces: list[str] = []
+    pieces: list[str] = [m(prefix + '{}')] if prefix else []    # {} keeps the spacing of a final ∪ or =
     for i, item in enumerate(items):
         tex = item
         if i == 0:
-            tex = prefix + r'\bigl\{' + tex
+            tex = r'\bigl\{' + tex
         tex += ',' if i < len(items) - 1 else r'\bigr\}' + suffix
         pieces.append(m(tex))
     return pieces
@@ -283,7 +284,6 @@ def all_steps(automaton: Automaton) -> list[Step]:
             found[-1]['stop'] = True
             steps += found
         elif event.goto is not None:
-            steps.append(known_goto_step(event.goto) | {'stop': False})
-    steps[-1]['stop'] = True
+            steps.append(known_goto_step(event.goto) | {'stop': True})
     return steps + [step | {'stop': True} for step in conflict_steps(automaton)]
 
