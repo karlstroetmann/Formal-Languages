@@ -5,6 +5,7 @@
 
 const $ = (id) => document.getElementById(id);
 
+let first = null;        // the line of r(F), which the computation starts with
 let steps = [];          // the steps of the current computation
 let done = 0;            // the number of steps carried out so far
 const lines = new Map(); // line number -> { block, pending, header, rows }
@@ -146,9 +147,24 @@ function stepBack() {
   update();
 }
 
+// Undo all steps at once: the page shows the same DFA and only the line of r(F), as right after Start.
+function reset() {
+  $('formulas').innerHTML = '';
+  lines.clear();
+  highlighted = [];
+  done = 0;
+  if (first !== null) {
+    addLine(first);
+    mark(lines.get(0).header, null);
+    lines.get(0).header.expr.scrollIntoView({ block: 'nearest' });
+  }
+  update();
+}
+
 function update() {
   $('step').disabled = done >= steps.length;
   $('back').disabled = done === 0;
+  $('reset').disabled = done === 0;
   const status = $('status');
   status.classList.remove('error');
   if (steps.length === 0) {
@@ -207,15 +223,10 @@ async function startNew(seed = '') {
     showError(data.error);
     return;
   }
-  $('formulas').innerHTML = '';
-  lines.clear();
-  highlighted = [];
+  first = data.first;
   steps = data.steps;
-  done = 0;
   showGraph(data);
-  addLine(data.first);
-  mark(lines.get(0).header, null);
-  update();
+  reset();
 }
 
 function onButton(id, action) {
@@ -231,6 +242,7 @@ function onButton(id, action) {
 onButton('start', () => startNew());
 onButton('step', stepForward);
 onButton('back', stepBack);
+onButton('reset', reset);
 
 $('n').addEventListener('input', () => {
   $('transitions').max = maxTransitions();

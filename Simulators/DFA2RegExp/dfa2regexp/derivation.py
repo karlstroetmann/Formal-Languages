@@ -70,15 +70,21 @@ def substitute(r: RegExp, values: dict[Ref, RegExp]) -> RegExp:
             return r
 
 
-def base_case(dfa: DFA, ref: Ref) -> tuple[RegExp, str]:
-    """The regular expression r^(0)(p, q) and the set of characters it is built from."""
-    chars = [c for c in dfa.sigma if dfa.delta.get((ref.p, c)) == ref.q]
-    summands: list[RegExp] = [Char(c) for c in chars]
+def base_definition(ref: Ref) -> str:
+    """The LaTeX code of the definition of r^(0)(p, q): the sum of the characters that take F from p to q,
+    followed by the summand ε if p = q.  The sum sign has display size, so that it is not mistaken for the
+    alphabet Σ.
+    """
+    chars = rf'{{\displaystyle\sum}} \bigl\{{ c \in \Sigma \mid \delta({ref.p}, c) = {ref.q} \bigr\}}'
+    return chars + r' + \varepsilon' if ref.p == ref.q else chars
+
+
+def base_case(dfa: DFA, ref: Ref) -> RegExp:
+    """The regular expression r^(0)(p, q)."""
+    summands: list[RegExp] = [Char(c) for c in dfa.sigma if dfa.delta.get((ref.p, c)) == ref.q]
     if ref.p == ref.q:
         summands.append(EPS)
-    char_set = ', '.join(rf'\mathtt{{{c}}}' for c in chars)
-    rule = rf'\{{ c \in \Sigma \mid \delta({ref.p}, c) = {ref.q} \}} = \{{{char_set}\}}'
-    return mk_sum(summands), rule
+    return mk_sum(summands)
 
 
 def marked(r: RegExp, paths: tuple[Path, ...], color: str) -> str:
@@ -109,7 +115,7 @@ def computation(line: int, start: RegExp, rel: str, rule: list[str], head: str
                       'marked': marked(rw.result, rw.new_marks, BLUE) if rw.new_marks else None,
                       'prev_marked': marked(previous, rw.old_marks, RED), 'rule': [rw.rule]})
         previous = rw.result
-    steps[-1]['done'] = (f'{head} {final} ' if head else '') + to_latex(r)
+    steps[-1]['done'] = f'{head} {final} {to_latex(r)}'
     return steps, r, exact
 
 
@@ -133,7 +139,7 @@ def derive(dfa: DFA) -> tuple[Step, list[Step]]:
     number = {ref: i + 1 for i, ref in enumerate(order)}
     steps: list[Step] = []
     for ref in order:
-        pending = to_latex(definition(ref)) + PENDING if ref.k > 0 else UNKNOWN
+        pending = (to_latex(definition(ref)) if ref.k > 0 else base_definition(ref)) + PENDING
         steps.append({'kind': 'line', 'line': number[ref], 'lhs': ref_latex(ref), 'pending': pending,
                       'level': ref.k})
     # Phase 2: compute the regular expressions bottom-up, line by line within a level.
@@ -141,8 +147,8 @@ def derive(dfa: DFA) -> tuple[Step, list[Step]]:
     exact:  dict[Ref, bool]   = {}
     for ref in sorted(order, key=lambda r: r.k):
         if ref.k == 0:
-            start, rule = base_case(dfa, ref)
-            rel, rules, head = EQ, [rule], ''
+            start = base_case(dfa, ref)
+            rel, rules, head = EQ, [], base_definition(ref)
         else:
             start = substitute(definition(ref), values)
             rel, rules = substitution(needed(ref), values, exact)

@@ -35,6 +35,7 @@ It opens a page in your web browser.  The program keeps running in the terminal 
      until `r(F)` is computed.  Every row names the law that was applied.  The parts that a step
      replaces are shown in red, the parts that it creates in blue.
 - `Back` (or the backspace key) undoes the last step.
+- `Reset` undoes all steps, so that the computation for the same DFA starts again.
 
 The program uses [KaTeX](https://katex.org) to typeset the formulas.  KaTeX is included in the directory
 `dfa2regexp/static/katex` and is distributed under the MIT license.
