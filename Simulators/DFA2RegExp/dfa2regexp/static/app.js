@@ -110,19 +110,61 @@ function clearHighlight() {
   highlighted = [];
 }
 
-function stepForward() {
-  if (done >= steps.length) {
-    return;
-  }
-  clearHighlight();
-  const step = steps[done];
+function carryOut(step) {
   if (step.kind === 'line') {
     addLine(step);
   } else {
     addRow(step);
   }
+}
+
+function undo(step) {
+  if (step.kind === 'line') {
+    removeLine(step);
+  } else {
+    removeRow(step);
+  }
+}
+
+// Highlight the last step carried out or, if there is none, the line of r(F).
+function highlightCurrent() {
+  if (done > 0) {
+    highlight(steps[done - 1]);
+  } else {
+    mark(lines.get(0).header, null);
+    lines.get(0).header.expr.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+// Next and Previous stop after a step that adds a line and after a step that completes the computation of
+// a line.
+function isStop(step) {
+  return step.kind === 'line' || Boolean(step.done);
+}
+
+function stepForward() {
+  if (done >= steps.length) {
+    return;
+  }
+  clearHighlight();
+  carryOut(steps[done]);
   done += 1;
-  highlight(step);
+  highlightCurrent();
+  update();
+}
+
+// Carry out the steps up to the end of the computation of the current line at once.  While the lines are
+// added, Next is the same as Step.  Only the last step is highlighted.
+function nextLine() {
+  if (done >= steps.length) {
+    return;
+  }
+  clearHighlight();
+  do {
+    carryOut(steps[done]);
+    done += 1;
+  } while (done < steps.length && !isStop(steps[done - 1]));
+  highlightCurrent();
   update();
 }
 
@@ -131,19 +173,24 @@ function stepBack() {
     return;
   }
   clearHighlight();
-  const step = steps[done - 1];
-  if (step.kind === 'line') {
-    removeLine(step);
-  } else {
-    removeRow(step);
-  }
+  undo(steps[done - 1]);
   done -= 1;
-  if (done > 0) {
-    highlight(steps[done - 1]);
-  } else {
-    mark(lines.get(0).header, null);
-    lines.get(0).header.expr.scrollIntoView({ block: 'nearest' });
+  highlightCurrent();
+  update();
+}
+
+// Undo the steps back to the previous step where Next stops, so that Previous undoes what Next has done.
+// In the middle of the computation of a line, Previous undoes the steps of this line that are done.
+function previousLine() {
+  if (done === 0) {
+    return;
   }
+  clearHighlight();
+  do {
+    undo(steps[done - 1]);
+    done -= 1;
+  } while (done > 0 && !isStop(steps[done - 1]));
+  highlightCurrent();
   update();
 }
 
@@ -163,7 +210,9 @@ function reset() {
 
 function update() {
   $('step').disabled = done >= steps.length;
+  $('next').disabled = done >= steps.length;
   $('back').disabled = done === 0;
+  $('previous').disabled = done === 0;
   $('reset').disabled = done === 0;
   const status = $('status');
   status.classList.remove('error');
@@ -241,7 +290,9 @@ function onButton(id, action) {
 
 onButton('start', () => startNew());
 onButton('step', stepForward);
+onButton('next', nextLine);
 onButton('back', stepBack);
+onButton('previous', previousLine);
 onButton('reset', reset);
 
 $('n').addEventListener('input', () => {
@@ -257,9 +308,15 @@ document.addEventListener('keydown', (event) => {
     }
     return;
   }
-  if (event.key === ' ') {
+  if (event.key === ' ' && event.shiftKey) {
+    event.preventDefault();
+    nextLine();
+  } else if (event.key === ' ') {
     event.preventDefault();
     stepForward();
+  } else if (event.key === 'Backspace' && event.shiftKey) {
+    event.preventDefault();
+    previousLine();
   } else if (event.key === 'Backspace') {
     event.preventDefault();
     stepBack();
