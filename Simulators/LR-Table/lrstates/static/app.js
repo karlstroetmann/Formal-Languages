@@ -64,6 +64,9 @@ function addRow(block, data) {
   if (data.cls) {
     cells.forEach((cell) => cell.classList.add(data.cls));
   }
+  if (data.only) {
+    cells.forEach((cell) => cell.classList.add(`only-${data.only}`));
+  }
   return { cells, data };
 }
 
@@ -107,23 +110,27 @@ function undo(step) {
   graphElements(step.flag).forEach((element) => element.classList.remove('conflict'));
 }
 
-// Highlight the rows that the step has added and the elements of the graph that it concerns.
-function highlight(step, record) {
-  for (const row of record.rows) {
+// Highlight the rows that the micro steps from first to done - 1 have added and the elements of the graph
+// that they concern.
+function highlight(first) {
+  const rows = records.slice(first, done).flatMap((record) => record.rows);
+  for (const row of rows) {
     row.cells.forEach((cell) => cell.classList.add('current'));
     if (row.data.marked) {
       setPieces(row.cells[2], row.data.marked);
     }
     highlighted.push(row);
   }
-  const focus = graphElements(step.focus);
+  const ids = [...new Set(steps.slice(first, done).flatMap((step) => step.focus))];
+  const focus = graphElements(ids);
   focus.forEach((element) => element.classList.add('current'));
   if (focus.length > 0) {
     focus[focus.length - 1].scrollIntoView({ block: 'nearest' });
   }
-  if (record.rows.length > 0) {
-    record.rows[0].cells[2].scrollIntoView({ block: 'nearest' });
-    record.rows[record.rows.length - 1].cells[2].scrollIntoView({ block: 'nearest' });
+  const shown = rows.filter((row) => row.cells[2].getClientRects().length > 0);
+  if (shown.length > 0) {
+    shown[0].cells[2].scrollIntoView({ block: 'nearest' });
+    shown[shown.length - 1].cells[2].scrollIntoView({ block: 'nearest' });
   }
 }
 
@@ -144,18 +151,36 @@ function micro() {
   return $('micro').checked;
 }
 
+// Without micro steps, the rows of the micro steps, like the iterations of a closure, are hidden, and only
+// the result of every goto is shown.
+function showMode() {
+  $('steps').classList.toggle('coarse', !micro());
+}
+
+// Highlight the current step: the last micro step or, without micro steps, all micro steps since the
+// previous stop.
+function highlightCurrent() {
+  clearHighlight();
+  if (done === 0) {
+    return;
+  }
+  let first = done - 1;
+  while (!micro() && first > 0 && !steps[first - 1].stop) {
+    first -= 1;
+  }
+  highlight(first);
+}
+
 // Carry out the next step: a micro step or, without micro steps, all micro steps up to the next stop.
-// Only the last micro step is highlighted.
 function stepForward() {
   if (done >= steps.length) {
     return;
   }
-  clearHighlight();
   do {
     carryOut(steps[done]);
     done += 1;
   } while (!micro() && done < steps.length && !steps[done - 1].stop);
-  highlight(steps[done - 1], records[records.length - 1]);
+  highlightCurrent();
   update();
 }
 
@@ -169,9 +194,7 @@ function stepBack() {
     undo(steps[done - 1]);
     done -= 1;
   } while (!micro() && done > 0 && !steps[done - 1].stop);
-  if (done > 0) {
-    highlight(steps[done - 1], records[records.length - 1]);
-  }
+  highlightCurrent();
   update();
 }
 
@@ -446,6 +469,8 @@ $('file').addEventListener('change', () => {
 // The switch must not keep the focus either, since a space would then toggle it.
 $('micro').addEventListener('change', () => {
   $('micro').blur();
+  showMode();
+  highlightCurrent();
   update();
 });
 
@@ -481,6 +506,7 @@ document.addEventListener('keydown', (event) => {
 async function startFromUrl() {
   const params = new URLSearchParams(window.location.search);
   $('micro').checked = params.get('micro') === '1';
+  showMode();
   if (!params.has('variables') && !params.has('seed')) {
     return;
   }
@@ -496,5 +522,6 @@ async function startFromUrl() {
   }
 }
 
+showMode();
 update();
 startFromUrl();

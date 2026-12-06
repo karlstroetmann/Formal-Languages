@@ -45,12 +45,15 @@ them, the graph of the states grows while the states are found.  The right side 
   1. The states are computed in the order of a computation by hand: the start state `s0` first, then for
      every state, in the order in which the states are found, `goto(s, x)` for every symbol `x` that
      follows the dot, in the order in which these symbols occur in the state.  Every step computes one
-     goto, i.e. the closure of a new state or a state that has been found before.
+     goto, i.e. the closure of a new state or a state that has been found before.  If the switch
+     `micro steps` is off (the default), only the result of every goto is shown: the new state or the
+     state that has been found before.
   2. If the switch `micro steps` is on, the computation of a closure is divided into micro steps: the
      first one shows the kernel `K0` of the new state, every further one carries out one iteration
      `K(n+1) = K(n) ∪ ...`, which computes the successors of those extended marked rules that the
      previous iteration has added, and the last one combines the extended marked rules with the same
-     core.  The switch can be changed at any time.
+     core.  The switch can be changed at any time: it also shows or hides the micro steps of the states
+     that have been computed so far.
   3. Finally, every state is examined for conflicts that contains a complete extended marked rule and
      another extended marked rule that is complete or has a token after the dot.  The last step tells
      whether the grammar is a canonical LR grammar.

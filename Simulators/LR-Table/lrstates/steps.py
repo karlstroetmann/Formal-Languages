@@ -12,11 +12,13 @@ steps, the browser carries out all micro steps up to the next one whose key "sto
 new state, a goto that yields a state found before, and every step of the examination for conflicts each
 form one step.
 
-A row is a dictionary with the keys "lhs", "rel", "expr", "marked", "rule", and "cls".  "expr" is a list of
-pieces; the browser may break the line between two pieces.  While the step is the current one, the row
-shows "marked" instead of "expr", if "marked" is not None, where the new parts are blue.  "rule" is a list
-of justifications and "cls" is "conflict" for a row that shows a conflict.  All texts may contain formulas
-enclosed in \\( and \\).
+A row is a dictionary with the keys "lhs", "rel", "expr", "marked", "rule", "cls", and "only".  "expr" is a
+list of pieces; the browser may break the line between two pieces.  While the step is the current one, the
+row shows "marked" instead of "expr", if "marked" is not None, where the new parts are blue.  "rule" is a
+list of justifications and "cls" is "conflict" for a row that shows a conflict.  "only" is "micro" for a row
+that is shown only with micro steps, like the iterations of a closure, "coarse" for a row that is shown only
+without micro steps, and None for a row that is always shown.  All texts may contain formulas enclosed in
+\\( and \\).
 """
 
 from __future__ import annotations
@@ -83,8 +85,9 @@ def set_pieces(items: list[str], prefix: str = '', suffix: str = '') -> list[str
 
 
 def row(lhs: str = '', rel: str = '', expr: list[str] | None = None, marked: list[str] | None = None,
-        rule: list[str] | None = None, cls: str | None = None) -> Row:
-    return {'lhs': lhs, 'rel': rel, 'expr': expr or [], 'marked': marked, 'rule': rule or [], 'cls': cls}
+        rule: list[str] | None = None, cls: str | None = None, only: str | None = None) -> Row:
+    return {'lhs': lhs, 'rel': rel, 'expr': expr or [], 'marked': marked, 'rule': rule or [], 'cls': cls,
+            'only': only}
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -125,7 +128,7 @@ def plain_successors_row(s: Successors) -> Row:
 
 
 def iteration_rows(state: State, n: int, iteration: Iteration) -> list[Row]:
-    """The rows of the iteration that computes K_(n+1) from K_n."""
+    """The rows of the iteration that computes K_(n+1) from K_n.  They are shown only with micro steps."""
     rows = [plain_successors_row(s) for s in iteration.rows]
     if iteration.added:
         plain  = set_pieces([emr_latex(e) for e in iteration.added], k_name(n) + r' \cup ')
@@ -138,17 +141,25 @@ def iteration_rows(state: State, n: int, iteration: Iteration) -> list[Row]:
         else:
             reason = 'fixpoint: all successors are elements of ' + m(k_name(n))
         rows.append(row(m(k_name(n + 1)), m('='), [m(k_name(n))], rule=[reason]))
+    for r in rows:
+        r['only'] = 'micro'
     return rows
 
 
-def combined_row(state: State) -> Row:
-    """The row s_i = {...} with the e.m.r.s after combining those with the same core."""
+def combined_row(state: State, only: str) -> Row:
+    """The row s_i = {...} with the e.m.r.s after combining those with the same core.  With micro steps
+    (only = 'micro'), it is the last row of the closure; without them (only = 'coarse'), it is the result
+    of the goto.
+    """
     cores = [e.core for e in state.closure]
     merged = {core for core in cores if cores.count(core) > 1}
     plain  = set_pieces([emr_latex(e) for e in state.emrs])
     marked = set_pieces([color(emr_latex(e), BLUE) if e.core in merged else emr_latex(e) for e in state.emrs])
-    rule = 'combine the e.m.r.s with the same core' if merged else 'no two e.m.r.s have the same core'
-    return row(m(state_name(state.number)), m('='), plain, marked if merged else None, [rule])
+    if merged:
+        rule = ['combine the e.m.r.s with the same core']
+    else:
+        rule = ['no two e.m.r.s have the same core'] if only == 'micro' else []
+    return row(m(state_name(state.number)), m('='), plain, marked if merged else None, rule, only=only)
 
 
 def state_steps(automaton: Automaton, state: State, goto: Goto | None, heading: str | None) -> list[Step]:
@@ -158,31 +169,37 @@ def state_steps(automaton: Automaton, state: State, goto: Goto | None, heading: 
     node = f'n{i}'
     kernel = [emr_latex(e) for e in state.kernel]
     if goto is None:
-        header = row(m(state_name(0)), m(':='), [m(rf'\textsl{{closure}}({k_name(0)})')])
-        k0 = row(m(k_name(0)), m('='), set_pieces(kernel),
-                 rule=['the augmented rule, followed by the end marker ' + m(r'\$')])
+        reason = 'the augmented rule, followed by the end marker ' + m(r'\$')
+        header = row(m(state_name(0)), m(':='), [m(rf'\textsl{{closure}}({k_name(0)})')], only='micro')
+        coarse = row(m(state_name(0)), m(':='), set_pieces(kernel, r'\textsl{closure}\bigl(', r'\bigr)'),
+                     rule=[reason], only='coarse')
+        k0 = row(m(k_name(0)), m('='), set_pieces(kernel), rule=[reason], only='micro')
         reveal = ['nstart', 'estart', node]
         focus = [node]
         desc = 'compute the start state s0'
     else:
         x = symbol_latex(goto.symbol)
         j = goto.source
-        header = row(m(state_name(i)), m(':='),
-                     [m(rf'\textsl{{goto}}({state_name(j)}, {x}) = \textsl{{closure}}({k_name(0)})')],
-                     rule=['a new state: no state found so far has this kernel'])
+        reason = 'a new state: no state found so far has this kernel'
+        goto_tex = rf'\textsl{{goto}}({state_name(j)}, {x}) = \textsl{{closure}}'
+        header = row(m(state_name(i)), m(':='), [m(rf'{goto_tex}({k_name(0)})')], rule=[reason], only='micro')
+        coarse = row(m(state_name(i)), m(':='), set_pieces(kernel, goto_tex + r'\bigl(', r'\bigr)'),
+                     rule=[reason], only='coarse')
         k0 = row(m(k_name(0)), m('='), set_pieces(kernel),
-                 rule=[f'the e.m.r.s of {m(state_name(j))} with {m(x)} after the dot, the dot moved over {m(x)}'])
+                 rule=[f'the e.m.r.s of {m(state_name(j))} with {m(x)} after the dot, the dot moved over {m(x)}'],
+                 only='micro')
         reveal = [node, f'e{goto.number}']
         focus = [f'n{j}', f'e{goto.number}', node]
         desc = f'compute goto(s{j}, {symbol_plain(goto.symbol)})'
-    steps: list[Step] = [{'kind': 'block', 'block': block, 'heading': heading, 'rows': [header, k0],
+    steps: list[Step] = [{'kind': 'block', 'block': block, 'heading': heading, 'rows': [header, coarse, k0],
                           'reveal': reveal, 'flag': [], 'focus': focus, 'desc': desc}]
     for n, iteration in enumerate(state.iterations[:-1]):
         steps.append({'kind': 'rows', 'block': block, 'rows': iteration_rows(state, n, iteration),
                       'reveal': [], 'flag': [], 'focus': [node],
                       'desc': f'compute K{n + 1} for s{i}'})
     last = len(state.iterations) - 1
-    rows = iteration_rows(state, last, state.iterations[-1]) + [combined_row(state)]
+    rows = iteration_rows(state, last, state.iterations[-1]) + [combined_row(state, 'micro'),
+                                                                combined_row(state, 'coarse')]
     steps.append({'kind': 'rows', 'block': block, 'rows': rows, 'reveal': [], 'flag': [], 'focus': [node],
                   'desc': f'finish the closure of s{i} and combine e.m.r.s with the same core'})
     return steps
