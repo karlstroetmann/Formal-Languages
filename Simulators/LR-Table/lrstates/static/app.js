@@ -500,6 +500,46 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
+// The splitter between the panes changes the width of the left pane, which is a fraction of the width of
+// both panes.  The browser remembers it; a double click restores the original width.
+const LEFT_WIDTH = 'lrstates.leftWidth';
+
+function setLeftWidth(fraction) {
+  if (fraction === null) {
+    $('left-pane').style.flexBasis = '';
+    localStorage.removeItem(LEFT_WIDTH);
+    return;
+  }
+  const width = Math.min(Math.max(fraction, 0.1), 0.9);
+  $('left-pane').style.flexBasis = `${(width * 100).toFixed(2)}%`;
+  localStorage.setItem(LEFT_WIDTH, String(width));
+}
+
+$('splitter').addEventListener('pointerdown', (event) => {
+  event.preventDefault();
+  const splitter = $('splitter');
+  splitter.setPointerCapture(event.pointerId);
+  document.body.classList.add('dragging');
+  const main = document.querySelector('main').getBoundingClientRect();
+  const move = (e) => setLeftWidth((e.clientX - main.left) / main.width);
+  const stop = () => {
+    document.body.classList.remove('dragging');
+    splitter.removeEventListener('pointermove', move);
+    splitter.removeEventListener('pointerup', stop);
+    splitter.removeEventListener('pointercancel', stop);
+  };
+  splitter.addEventListener('pointermove', move);
+  splitter.addEventListener('pointerup', stop);
+  splitter.addEventListener('pointercancel', stop);
+});
+
+$('splitter').addEventListener('dblclick', () => setLeftWidth(null));
+
+const savedWidth = parseFloat(localStorage.getItem(LEFT_WIDTH) ?? '');
+if (!Number.isNaN(savedWidth)) {
+  setLeftWidth(savedWidth);
+}
+
 // The page can be opened with the parameters variables, rules, seed, micro, and step, e.g.
 // http://127.0.0.1:8000/?variables=3&rules=5&seed=7&micro=1&step=10.  Then it creates the grammar that the
 // seed determines and carries out the given number of steps, which are micro steps if micro is 1.

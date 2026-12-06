@@ -63,6 +63,8 @@ them, the graph of the states grows while the states are found.  The right side 
 - `Back` (or the backspace key) undoes the last step, or the last micro step if the switch `micro steps`
   is on.
 - `Reset` undoes all steps, so that the computation for the same grammar starts again.
+- The line between the two panes can be dragged to change their widths; a double click on it restores
+  the original widths.  The browser remembers the widths.
 
 In the syntax of Larkita, the head of the first rule is the start variable.  Variables have lower case
 names; tokens are literals like `"+"` or have upper case names like `NUMBER`.  An alternative may be empty,
