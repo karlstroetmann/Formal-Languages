@@ -3,6 +3,9 @@
 RegExp2NFA shows step by step how the NFA `A(r)` is constructed for a regular expression `r`, as described in
 Section 4.4 of the lecture notes and implemented in the notebook `03-Regexp-2-NFA`.
 
+The simulator can also be used in the browser without any installation:
+https://karlstroetmann.github.io/Formal-Languages/RegExp2NFA/
+
 ## Installation
 
 The program needs Python 3.12 or newer and [Graphviz](https://graphviz.org).  In the conda environment of

@@ -3,6 +3,9 @@
 LRStates shows step by step how the states of a canonical LR parser are computed for a grammar and how these
 states are examined for conflicts, as described in Section 10.5 of the lecture notes.
 
+The simulator can also be used in the browser without any installation:
+https://karlstroetmann.github.io/Formal-Languages/LRStates/
+
 ## Installation
 
 The program needs Python 3.12 or newer and [Graphviz](https://graphviz.org).  In the conda environment of

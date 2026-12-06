@@ -60,6 +60,31 @@ def edited(text: str) -> dict[str, object]:
     return answer(parse_dfa(text), text)
 
 
+def respond(method: str, path: str, query: dict[str, list[str]], body: bytes) -> dict[str, object] | None:
+    """The answer to a request of the browser: "GET /api/start" creates a random DFA, whose properties
+    the query specifies, and "POST /api/dfa" reads a DFA that has been edited, which the body
+    contains in JSON.  The result is None for any other request.  The web version of the simulator, which runs
+    in the browser, calls this function directly.
+    """
+    try:
+        if method == 'GET' and path == '/api/start':
+            n           = int(query.get('n', ['2'])[0])
+            transitions = int(query.get('transitions', ['4'])[0])
+            seed_text   = query.get('seed', [''])[0]
+            seed        = int(seed_text) if seed_text else None
+            return start(n, transitions, seed)
+        if method == 'POST' and path == '/api/dfa':
+            text = str(json.loads(body.decode('utf-8')).get('text', ''))
+            return edited(text)
+    except DFAError as e:
+        return {'error': str(e), 'line': e.line}
+    except (ValueError, AttributeError) as e:
+        return {'error': str(e)}
+    except ExecutableNotFound:
+        return {'error': 'Graphviz is not installed: the program "dot" was not found.'}
+    return None
+
+
 class Handler(BaseHTTPRequestHandler):
     """Serves the files of the directory static and answers the requests of the browser for a new DFA."""
 
@@ -73,43 +98,21 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_file(file)
             else:
                 self.send_error(HTTPStatus.NOT_FOUND)
-        elif url.path == '/api/start':
-            self.send_start(parse_qs(url.query))
         else:
-            self.send_error(HTTPStatus.NOT_FOUND)
+            self.send_answer(respond('GET', url.path, parse_qs(url.query), b''))
 
     def do_POST(self) -> None:
-        if urlparse(self.path).path != '/api/dfa':
-            self.send_error(HTTPStatus.NOT_FOUND)
-            return
         length = int(self.headers.get('Content-Length') or 0)
         if length > 8 * MAX_LENGTH:
             self.send_error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
             return
-        answer: dict[str, object]
-        try:
-            text = json.loads(self.rfile.read(length).decode('utf-8')).get('text', '')
-            answer = edited(str(text))
-        except DFAError as e:
-            answer = {'error': str(e), 'line': e.line}
-        except (ValueError, AttributeError) as e:
-            answer = {'error': str(e)}
-        except ExecutableNotFound:
-            answer = {'error': 'Graphviz is not installed: the program "dot" was not found.'}
-        self.send_bytes(json.dumps(answer).encode('utf-8'), 'application/json')
+        self.send_answer(respond('POST', urlparse(self.path).path, {}, self.rfile.read(length)))
 
-    def send_start(self, query: dict[str, list[str]]) -> None:
-        try:
-            n           = int(query.get('n', ['2'])[0])
-            transitions = int(query.get('transitions', ['4'])[0])
-            seed_text   = query.get('seed', [''])[0]
-            seed        = int(seed_text) if seed_text else None
-            answer: dict[str, object] = start(n, transitions, seed)
-        except ValueError as e:
-            answer = {'error': str(e)}
-        except ExecutableNotFound:
-            answer = {'error': 'Graphviz is not installed: the program "dot" was not found.'}
-        self.send_bytes(json.dumps(answer).encode('utf-8'), 'application/json')
+    def send_answer(self, answer: dict[str, object] | None) -> None:
+        if answer is None:
+            self.send_error(HTTPStatus.NOT_FOUND)
+        else:
+            self.send_bytes(json.dumps(answer).encode('utf-8'), 'application/json')
 
     def send_file(self, file: Path) -> None:
         content_type = CONTENT_TYPES.get(file.suffix, 'application/octet-stream')

@@ -3,6 +3,9 @@
 DFA2RegExp shows step by step how a deterministic finite automaton (DFA) is converted into a regular
 expression, as described in Section 4.5 of the lecture notes.
 
+The simulator can also be used in the browser without any installation:
+https://karlstroetmann.github.io/Formal-Languages/DFA2RegExp/
+
 ## Installation
 
 The program needs Python 3.12 or newer and [Graphviz](https://graphviz.org).  In the conda environment of

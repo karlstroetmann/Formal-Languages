@@ -1,0 +1,46 @@
+# Publishes the web version of the simulators on GitHub Pages, see Simulators/web/README.md.
+name: Simulators on GitHub Pages
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'Simulators/**'
+      - '.github/workflows/simulators.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: Simulators
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - run: pip install graphviz==0.21
+      - run: python Simulators/web/build.py _site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

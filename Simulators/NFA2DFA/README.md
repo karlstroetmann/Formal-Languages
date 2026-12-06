@@ -3,6 +3,9 @@
 NFA2DFA shows step by step how an NFA `F` is transformed into the DFA `det(F)`, as described in Section 4.3
 of the lecture notes.
 
+The simulator can also be used in the browser without any installation:
+https://karlstroetmann.github.io/Formal-Languages/NFA2DFA/
+
 ## Installation
 
 The program needs Python 3.12 or newer and [Graphviz](https://graphviz.org).  In the conda environment of
