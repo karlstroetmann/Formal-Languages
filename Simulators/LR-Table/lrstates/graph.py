@@ -8,18 +8,25 @@ the id "n<i>" and the edge of the goto with the number k has the id "e<k>".
 from __future__ import annotations
 
 import re
+from html import escape
 
 import graphviz
 
-from .grammar import TOKENS
+from .grammar import is_literal, is_token_name
 from .lr import Automaton
 
 
 def edge_label(symbol: str) -> str:
-    """The HTML label of an edge: tokens in single quotes and typewriter type, variables in italics."""
-    if symbol in TOKENS:
-        return f"<<FONT FACE=\"Courier\">'{symbol}'</FONT>>"
-    return f'<<I>{symbol}</I>>'
+    """The HTML label of an edge: literals in single quotes and typewriter type, names of tokens in small
+    capitals, and variables in italics.
+    """
+    if is_literal(symbol):
+        return f"<<FONT FACE=\"Courier\">'{escape(symbol[1:-1])}'</FONT>>"
+    if is_token_name(symbol):
+        first = len(symbol) - len(symbol.lstrip('_')) + 1
+        rest = f'<FONT POINT-SIZE="11">{escape(symbol[first:])}</FONT>' if symbol[first:] else ''
+        return f'<{escape(symbol[:first])}{rest}>'
+    return f'<<I>{escape(symbol)}</I>>'
 
 
 def to_svg(automaton: Automaton) -> str:

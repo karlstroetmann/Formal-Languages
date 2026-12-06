@@ -1,8 +1,13 @@
 """Context-free grammars: random generation, λ-generating variables, the sets First(a), and LaTeX.
 
-The syntactic variables are single lower case letters, the start variable is s.  The tokens are the
-letters x, y, and z, which are written in single quotes, as in Chapter 10 of the lecture notes.  The grammar
-is augmented with the new start variable ŝ, the rule ŝ → s, and the end marker $.
+The grammar symbols are named as in Larkita: the syntactic variables have lower case names, and a token is
+either a literal, which is stored together with its double quotes, e.g. '"x"', or has an upper case name,
+e.g. 'NUMBER'.  The start variable is the head of the first rule.  The grammar is augmented with the new
+start variable ŝ, the rule ŝ → s, and the end marker $.
+
+Random grammars have the variables s, a, b, c, and d, where s is the start variable, and the literals "x",
+"y", and "z".  As in Chapter 10 of the lecture notes, literals are shown in single quotes and names of tokens
+in small capitals.
 """
 
 from __future__ import annotations
@@ -11,9 +16,9 @@ import random
 from dataclasses import dataclass
 
 VARIABLES = ('s', 'a', 'b', 'c', 'd')
-"""The names of the syntactic variables, the start variable first."""
-TOKENS = ('x', 'y', 'z')
-"""The names of the tokens."""
+"""The names of the syntactic variables of random grammars, the start variable first."""
+TOKENS = ('"x"', '"y"', '"z"')
+"""The tokens of random grammars."""
 START = 'ŝ'
 """The start variable of the augmented grammar."""
 END = '$'
@@ -42,9 +47,8 @@ class Grammar:
 
     @property
     def tokens(self) -> tuple[str, ...]:
-        """The tokens that occur in the rules, in the order of TOKENS."""
-        used = {x for rule in self.rules for x in rule.body if not self.is_variable(x)}
-        return tuple(t for t in TOKENS if t in used)
+        """The tokens that occur in the rules, in the order of their first occurrence."""
+        return tuple(dict.fromkeys(x for rule in self.rules for x in rule.body if not self.is_variable(x)))
 
     @property
     def augmented(self) -> tuple[Rule, ...]:
@@ -171,15 +175,46 @@ def is_sensible(grammar: Grammar) -> bool:
 # LaTeX
 # ---------------------------------------------------------------------------------------------------------
 
+def is_literal(x: str) -> bool:
+    """Whether the grammar symbol x is a literal, e.g. '"x"'."""
+    return len(x) >= 2 and x[0] == '"' and x[-1] == '"'
+
+
+def is_token_name(x: str) -> bool:
+    """Whether the grammar symbol x is the upper case name of a token, e.g. 'NUMBER'."""
+    return x.lstrip('_')[:1].isupper()
+
+
+TEXT_ESCAPES = {'\\': r'\textbackslash{}', '{': r'\{', '}': r'\}', '#': r'\#', '%': r'\%', '&': r'\&',
+                '_': r'\_', '^': r'\textasciicircum{}', '~': r'\textasciitilde{}', '$': r'\$'}
+"""The characters that have to be escaped in text mode."""
+
+
+def text_latex(text: str) -> str:
+    """Escape text for the text mode of LaTeX."""
+    return ''.join(TEXT_ESCAPES.get(c, c) for c in text)
+
+
 def symbol_latex(x: str) -> str:
-    """The LaTeX code of a grammar symbol: variables in italics, tokens in single quotes."""
+    """The LaTeX code of a grammar symbol: variables in italics, literals in single quotes, and names of
+    tokens in small capitals, which KaTeX does not have: the letters after the first one are smaller.
+    """
     if x == START:
         return r'\widehat{s}'
     if x == END:
         return r'\$'
-    if x in TOKENS:
-        return rf"\text{{'\texttt{{{x}}}'}}"
-    return x
+    if is_literal(x):
+        return rf"\text{{'\texttt{{{text_latex(x[1:-1])}}}'}}"
+    if is_token_name(x):
+        first = len(x) - len(x.lstrip('_')) + 1
+        rest = rf'{{\footnotesize {text_latex(x[first:])}}}' if x[first:] else ''
+        return rf'\text{{{text_latex(x[:first])}{rest}}}'
+    return x if len(x) == 1 else rf'\textsl{{{text_latex(x)}}}'
+
+
+def symbol_plain(x: str) -> str:
+    """A grammar symbol as plain text: literals in single quotes, all other symbols by their names."""
+    return f"'{x[1:-1]}'" if is_literal(x) else x
 
 
 def symbols_latex(xs: tuple[str, ...]) -> str:
@@ -224,5 +259,5 @@ def first_latex(sets: FirstSets) -> list[str]:
     lines = [rf'\textsl{{First}}({symbol_latex(v)}) = {token_set_latex(sets.first[v])}' for v in grammar.variables]
     nullable = [v for v in grammar.variables if v in sets.nullable]
     if nullable:
-        lines.append(', '.join(rf'\textsl{{nullable}}({v})' for v in nullable))
+        lines.append(', '.join(rf'\textsl{{nullable}}({symbol_latex(v)})' for v in nullable))
     return lines

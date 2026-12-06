@@ -20,7 +20,7 @@ enclosed in \\( and \\).
 
 from __future__ import annotations
 
-from .grammar import symbol_latex, symbols_latex, token_set_latex
+from .grammar import symbol_latex, symbol_plain, symbols_latex, token_set_latex
 from .lr import EMR, Automaton, Check, Examination, Goto, Iteration, State, Successors
 
 type Step = dict[str, object]
@@ -84,11 +84,6 @@ def set_pieces(items: list[str], prefix: str = '', suffix: str = '') -> list[str
 def row(lhs: str = '', rel: str = '', expr: list[str] | None = None, marked: list[str] | None = None,
         rule: list[str] | None = None, cls: str | None = None) -> Row:
     return {'lhs': lhs, 'rel': rel, 'expr': expr or [], 'marked': marked, 'rule': rule or [], 'cls': cls}
-
-
-def symbol_text(x: str) -> str:
-    """A grammar symbol in the status line."""
-    return x if x not in ('x', 'y', 'z') else f"'{x}'"
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -178,7 +173,7 @@ def state_steps(automaton: Automaton, state: State, goto: Goto | None, heading: 
                  rule=[f'the e.m.r.s of {m(state_name(j))} with {m(x)} after the dot, the dot moved over {m(x)}'])
         reveal = [node, f'e{goto.number}']
         focus = [f'n{j}', f'e{goto.number}', node]
-        desc = f'compute goto(s{j}, {symbol_text(goto.symbol)})'
+        desc = f'compute goto(s{j}, {symbol_plain(goto.symbol)})'
     steps: list[Step] = [{'kind': 'block', 'block': block, 'heading': heading, 'rows': [header, k0],
                           'reveal': reveal, 'flag': [], 'focus': focus, 'desc': desc}]
     for n, iteration in enumerate(state.iterations[:-1]):
@@ -201,7 +196,7 @@ def known_goto_step(goto: Goto) -> Step:
             'rows': [row(expr=pieces, rule=[m(state_name(goto.target)) + ' has this kernel'])],
             'reveal': [f'e{goto.number}'], 'flag': [],
             'focus': [f'n{goto.source}', f'e{goto.number}', f'n{goto.target}'],
-            'desc': f'compute goto(s{goto.source}, {symbol_text(goto.symbol)})'}
+            'desc': f'compute goto(s{goto.source}, {symbol_plain(goto.symbol)})'}
 
 
 # ---------------------------------------------------------------------------------------------------------

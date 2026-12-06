@@ -10,6 +10,7 @@ let done = 0;            // the number of steps carried out so far
 const blocks = new Map(); // the name of a block -> its element
 let records = [];        // for every step carried out: the elements and rows it has created
 let highlighted = [];    // the rows that are highlighted for the current step
+let grammarText = '';    // the grammar in Larkita syntax, which the editor starts with
 
 // KaTeX has no slanted font: the names of functions like closure and goto, which the lecture notes set with
 // \textsl, are set in italics.
@@ -212,7 +213,7 @@ function update() {
   $('previous').disabled = done === 0;
   $('reset').disabled = done === 0;
   const status = $('status');
-  status.classList.remove('error');
+  status.classList.remove('error', 'notice');
   if (steps.length === 0) {
     status.textContent = '';
   } else if (done === steps.length) {
@@ -224,11 +225,77 @@ function update() {
 
 function showError(message) {
   const status = $('status');
+  status.classList.remove('notice');
   status.textContent = message;
   status.classList.add('error');
 }
 
+// Show the notices about the parts of an edited grammar that have been ignored in the status line.
+function showNotices(notices) {
+  if (notices.length > 0) {
+    const status = $('status');
+    status.textContent = `${notices.join(' ')} ${status.textContent}`;
+    status.classList.add('notice');
+  }
+}
+
+// The editor replaces the grammar, which is shown as a formula, by its text in Larkita syntax.
+function openEditor() {
+  $('grammar-text').value = grammarText;
+  $('grammar').hidden = true;
+  $('edit').hidden = true;
+  $('editor').hidden = false;
+  $('grammar-text').focus();
+}
+
+function closeEditor() {
+  $('editor').hidden = true;
+  $('grammar').hidden = false;
+  $('edit').hidden = false;
+}
+
+// Select the line with the given number in the editor, so that an error can be found.
+function selectLine(number) {
+  const textarea = $('grammar-text');
+  const lines = textarea.value.split('\n');
+  const index = Math.min(Math.max(number, 1), lines.length) - 1;
+  const start = lines.slice(0, index).reduce((sum, line) => sum + line.length + 1, 0);
+  textarea.focus();
+  textarea.setSelectionRange(start, start + lines[index].length);
+}
+
+// Send the edited grammar to the server.  If it is correct, it replaces the grammar and the computation
+// starts again; otherwise, the editor stays open and the line with the error is selected.
+async function saveGrammar() {
+  const text = $('grammar-text').value;
+  let data;
+  try {
+    const response = await fetch('/api/grammar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    });
+    data = await response.json();
+  } catch (e) {
+    showError('The program LRStates does not answer.  Is it still running?');
+    return;
+  }
+  if (data.error) {
+    showError(data.error);
+    if (data.line) {
+      selectLine(data.line);
+    }
+    return;
+  }
+  steps = data.steps;
+  showGrammar(data);
+  reset();
+  showNotices(data.notices);
+}
+
 function showGrammar(data) {
+  grammarText = data.larkita;
+  closeEditor();
   katex.render(data.grammar, $('grammar'), KATEX);
   const first = $('first');
   first.innerHTML = '';
@@ -290,12 +357,19 @@ onButton('next', nextState);
 onButton('back', stepBack);
 onButton('previous', previousState);
 onButton('reset', reset);
+onButton('edit', openEditor);
+onButton('save', saveGrammar);
+onButton('cancel', closeEditor);
 
 $('variables').addEventListener('input', () => {
   $('rules').min = $('variables').value;
 });
 
 document.addEventListener('keydown', (event) => {
+  // In the editor, all keys are typed into the grammar.
+  if (event.target.tagName === 'TEXTAREA') {
+    return;
+  }
   if (event.target.tagName === 'INPUT') {
     if (event.key === 'Enter') {
       event.preventDefault();

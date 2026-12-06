@@ -1,8 +1,8 @@
 """The command LRStates: a local web server that shows the simulator in the browser.
 
-The browser asks the server for a random grammar.  The server computes the LR states of this grammar and
-their conflicts at once and sends all steps of this computation to the browser, which carries them out one
-by one and undoes them.
+The browser asks the server for a random grammar or sends it a grammar in Larkita syntax that has been
+edited.  The server computes the LR states of this grammar and their conflicts at once and sends all steps
+of this computation to the browser, which carries them out one by one and undoes them.
 """
 
 from __future__ import annotations
@@ -23,11 +23,15 @@ from .grammar import VARIABLES, first_latex, first_sets, grammar_latex, is_sensi
 from .graph import svg_width, to_svg
 from .lr import Automaton, compute
 from .steps import all_steps
+from .syntax import MAX_LENGTH, GrammarError, parse_larkita, to_larkita
 
 STATIC     = Path(__file__).parent / 'static'
 MAX_RULES  = 8
 MIN_STATES = 4
 MAX_STATES = 20
+"""The maximal number of states of random grammars."""
+MAX_EDITED_STATES = 100
+"""The maximal number of states of grammars that have been edited."""
 TRIES      = 5000
 
 CONTENT_TYPES = {
@@ -56,15 +60,31 @@ def random_automaton(n_variables: int, n_rules: int, rng: random.Random) -> Auto
     raise ValueError('no suitable grammar was found: try other numbers of variables and rules')
 
 
-def start(n_variables: int, n_rules: int, seed: int | None) -> dict[str, object]:
-    """Create a random grammar and compute the steps that show its LR states and their conflicts."""
-    automaton = random_automaton(n_variables, n_rules, random.Random(seed))
+def answer(automaton: Automaton, text: str, notices: list[str]) -> dict[str, object]:
+    """The answer to the browser: the grammar as a formula and as Larkita text, the sets First(a), the graph
+    of the states, the steps that compute the states and the conflicts, and the notices about the text.
+    """
     svg = to_svg(automaton)
     first = first_latex(automaton.sets)
     if not automaton.sets.nullable:
         first.append(r'\text{no variable is } \lambda\text{-generating}')
-    return {'grammar': grammar_latex(automaton.grammar), 'first': first, 'svg': svg, 'width': svg_width(svg),
-            'steps': all_steps(automaton)}
+    return {'grammar': grammar_latex(automaton.grammar), 'larkita': text, 'notices': notices, 'first': first,
+            'svg': svg, 'width': svg_width(svg), 'steps': all_steps(automaton)}
+
+
+def start(n_variables: int, n_rules: int, seed: int | None) -> dict[str, object]:
+    """Create a random grammar and compute the steps that show its LR states and their conflicts."""
+    automaton = random_automaton(n_variables, n_rules, random.Random(seed))
+    return answer(automaton, to_larkita(automaton.grammar), [])
+
+
+def edited(text: str) -> dict[str, object]:
+    """Read a grammar in Larkita syntax and compute the steps that show its LR states and their conflicts."""
+    grammar, notices = parse_larkita(text)
+    automaton = compute(grammar, first_sets(grammar), MAX_EDITED_STATES)
+    if automaton is None:
+        raise ValueError(f'The grammar has more than {MAX_EDITED_STATES} states.')
+    return answer(automaton, text, notices)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -84,6 +104,26 @@ class Handler(BaseHTTPRequestHandler):
             self.send_start(parse_qs(url.query))
         else:
             self.send_error(HTTPStatus.NOT_FOUND)
+
+    def do_POST(self) -> None:
+        if urlparse(self.path).path != '/api/grammar':
+            self.send_error(HTTPStatus.NOT_FOUND)
+            return
+        length = int(self.headers.get('Content-Length') or 0)
+        if length > 8 * MAX_LENGTH:
+            self.send_error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+            return
+        answer: dict[str, object]
+        try:
+            text = json.loads(self.rfile.read(length).decode('utf-8')).get('text', '')
+            answer = edited(str(text))
+        except GrammarError as e:
+            answer = {'error': str(e), 'line': e.line}
+        except (ValueError, AttributeError) as e:
+            answer = {'error': str(e)}
+        except ExecutableNotFound:
+            answer = {'error': 'Graphviz is not installed: the program "dot" was not found.'}
+        self.send_bytes(json.dumps(answer).encode('utf-8'), 'application/json')
 
     def send_start(self, query: dict[str, list[str]]) -> None:
         try:

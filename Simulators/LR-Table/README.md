@@ -56,6 +56,17 @@ It opens a page in your web browser.  The program keeps running in the terminal 
   undoes what `Next` has done.  In the middle of the computation of a state, it undoes the steps of this
   state that are done.
 - `Reset` undoes all steps, so that the computation for the same grammar starts again.
+- `Edit` replaces the grammar on the left side by an editor that contains the grammar in the syntax of
+  Larkita.  `Save` reads the edited grammar: if it is correct, it is shown as before and the computation
+  starts again for it; otherwise, the line with the error is selected.  `Cancel` closes the editor and
+  keeps the grammar.  `Edit` also works before `Start`, so that a grammar can be typed from scratch.
+
+  The head of the first rule is the start variable.  Variables have lower case names; tokens are
+  literals like `"+"` or have upper case names like `NUMBER`.  An alternative may be empty, e.g.
+  `a : "x" a | ;`.  The definitions of terminals, `%import`, `%ignore`, and aliases like `-> name` are
+  allowed, but they do not change the states.  Precedence declarations are ignored, since LRStates shows
+  the conflicts of the grammar without resolving them.  The operators of EBNF, like `*`, `+`, `?`, and
+  groups, are not supported.  An edited grammar may have at most 100 states.
 
 The page can also be opened with parameters, e.g. `http://127.0.0.1:8000/?variables=3&rules=5&seed=4&step=10`:
 then it creates the grammar that the seed determines and carries out the given number of steps.  The
