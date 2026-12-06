@@ -10,5 +10,6 @@ pip install 'pytunia>=0.8'    # JVM assembler, command pytunia, .locals, used in
 pip install 'pytunium>=0.5'   # simulator for the assembler programs of chapters 12 and 13
 pip install matplotlib        # plots, e.g. in Chapter-03/03-Exam-Evaluation.ipynb
 pip install ./Simulators/DFA2RegExp  # command DFA2RegExp, simulator for Section 4.5; run fl.sh in the root of the repository
+pip install ./Simulators/LR-Table    # command LRStates, simulator for Section 10.5; run fl.sh in the root of the repository
 
 
