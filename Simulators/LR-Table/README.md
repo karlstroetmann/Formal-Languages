@@ -47,6 +47,10 @@ It opens a page in your web browser.  The program keeps running in the terminal 
 
   New parts are shown in blue, successors that are already elements of the set in gray, and conflicts in
   red.
+- `Next` (or Shift and the space bar) carries out all steps up to the end of the next state at once: the
+  iterations of its closure, together with the gotos that yield states found before.  If the computation
+  of a state has already begun, `Next` completes it.  During the examination for conflicts, `Next` is the
+  same as `Step`.
 - `Back` (or the backspace key) undoes the last step.
 - `Reset` undoes all steps, so that the computation for the same grammar starts again.
 

@@ -6,8 +6,10 @@ Every step is a dictionary that the browser carries out and undoes.  It has the 
 - A step of kind "rows" adds rows to the block "block".
 Both kinds of steps have the keys "rows", the rows they add, "reveal", the elements of the graph of the
 states that become visible, "flag", the elements of the graph that are marked as conflicts, "focus", the
-elements of the graph that are highlighted while the step is the current one, and "desc", which describes
-the step for the status line.
+elements of the graph that are highlighted while the step is the current one, "desc", which describes
+the step for the status line, and "stop", which tells whether the button Next stops after the step.  Next
+stops when a new state is complete, when all states are found, and after every step of the examination
+for conflicts.
 
 A row is a dictionary with the keys "lhs", "rel", "expr", "marked", "rule", and "cls".  "expr" is a list of
 pieces; the browser may break the line between two pieces.  While the step is the current one, the row
@@ -280,8 +282,13 @@ def all_steps(automaton: Automaton) -> list[Step]:
     for event in automaton.events:
         if event.state is not None:
             heading = 'LR States' if event.goto is None else None
-            steps += state_steps(automaton, event.state, event.goto, heading)
+            found = state_steps(automaton, event.state, event.goto, heading)
+            for step in found:
+                step['stop'] = False
+            found[-1]['stop'] = True
+            steps += found
         elif event.goto is not None:
-            steps.append(known_goto_step(event.goto))
-    return steps + conflict_steps(automaton)
+            steps.append(known_goto_step(event.goto) | {'stop': False})
+    steps[-1]['stop'] = True
+    return steps + [step | {'stop': True} for step in conflict_steps(automaton)]
 

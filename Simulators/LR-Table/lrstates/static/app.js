@@ -146,6 +146,22 @@ function stepForward() {
   update();
 }
 
+// Carry out the steps up to the end of the next state at once: the steps that compute the closure of the
+// state, together with the gotos that yield states found before.  During the examination for conflicts,
+// Next is the same as Step.  Only the last step is highlighted.
+function nextState() {
+  if (done >= steps.length) {
+    return;
+  }
+  clearHighlight();
+  do {
+    carryOut(steps[done]);
+    done += 1;
+  } while (done < steps.length && !steps[done - 1].stop);
+  highlight(steps[done - 1], records[records.length - 1]);
+  update();
+}
+
 function stepBack() {
   if (done === 0) {
     return;
@@ -174,6 +190,7 @@ function reset() {
 
 function update() {
   $('step').disabled = done >= steps.length;
+  $('next').disabled = done >= steps.length;
   $('back').disabled = done === 0;
   $('reset').disabled = done === 0;
   const status = $('status');
@@ -251,6 +268,7 @@ function onButton(id, action) {
 
 onButton('start', () => startNew());
 onButton('step', stepForward);
+onButton('next', nextState);
 onButton('back', stepBack);
 onButton('reset', reset);
 
@@ -267,7 +285,10 @@ document.addEventListener('keydown', (event) => {
     }
     return;
   }
-  if (event.key === ' ') {
+  if (event.key === ' ' && event.shiftKey) {
+    event.preventDefault();
+    nextState();
+  } else if (event.key === ' ') {
     event.preventDefault();
     stepForward();
   } else if (event.key === 'Backspace') {
