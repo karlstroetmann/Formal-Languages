@@ -59,9 +59,9 @@ It opens a page in your web browser.  The program keeps running in the terminal 
 
   `F` is the tuple `Q, Σ, delta, q0, A` of the states, the alphabet, the transition function, the start
   state, and the accepting states.  The text is not executed: it may only consist of assignments whose
-  values are built from integers, strings, tuples, sets, dictionaries, `set()`, and names assigned before.
-  The states must be integers, at most 7 of them, and the characters letters or digits; the transition
-  function need not be total.  As in the lecture notes, the states are `q0, ..., qn`, where `q0` is the
+  values are built from integers, strings, tuples, sets, dictionaries, `set()`, and names assigned before,
+  and it must define exactly one such tuple.  The states must be integers, at most 7 of them, and the
+  characters letters or digits; the transition function need not be total.  As in the lecture notes, the states are `q0, ..., qn`, where `q0` is the
   start state and the other states follow in increasing order.  `Apply` reads the edited DFA: if it is
   correct, its graph is shown and the computation starts again for it; otherwise, the line with the error
   is selected.  `Cancel` closes the editor and keeps the DFA.

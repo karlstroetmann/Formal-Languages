@@ -9,8 +9,9 @@ function is usually defined first as a dictionary:
     F = {0, 1}, {'a', 'b'}, delta, 0, {1}
 
 The text is not executed.  It may only consist of assignments whose values are built from integers,
-strings, tuples, sets, dictionaries, set(), and the names assigned before.  The DFA is the last value that
-is a tuple of five components.  The states must be integers and the characters letters or digits.
+strings, tuples, sets, dictionaries, set(), and the names assigned before.  The DFA is the only value that
+is a tuple of five components: a text with two such tuples is an error, since one of them would be ignored
+silently.  The states must be integers and the characters letters or digits.
 """
 
 from __future__ import annotations
@@ -126,7 +127,11 @@ class Reader:
                 case _:
                     raise DFAError(statement.lineno, 'only assignments like  name = value  are allowed')
             if isinstance(value, tuple) and len(value) == 5:
-                found, line = value, statement.lineno
+                if found is not None and value is not found:     # a name like F alone repeats the DFA
+                    raise DFAError(statement.lineno, f'the text defines a second DFA here, but the first one in line '
+                                   f'{line} would then be ignored: delete one of them')
+                if found is None:
+                    found, line = value, statement.lineno
         if found is None:
             raise DFAError(1, 'the text does not define a DFA, i.e. a tuple  Q, Σ, delta, q0, A  of five components')
         return self.check(found, line)
