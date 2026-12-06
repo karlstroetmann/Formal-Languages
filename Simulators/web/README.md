@@ -1,7 +1,7 @@
 # The Web Version of the Simulators
 
-The simulators NFA2DFA, RegExp2NFA, DFA2RegExp, and LRStates can be used in the browser without any
-installation:
+The simulators NFA2DFA, RegExp2NFA, DFA2RegExp, MinimizeDFA, and LRStates can be used in the browser
+without any installation:
 
     https://karlstroetmann.github.io/Formal-Languages/
 

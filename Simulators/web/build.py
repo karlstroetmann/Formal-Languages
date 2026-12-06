@@ -86,6 +86,9 @@ SIMULATORS = [
               'subexpressions.'),
     Simulator('DFA2RegExp', 'DFA2RegExp', 'dfa2regexp', '4.5', 'From a DFA to a Regular Expression',
               'shows step by step how a DFA is converted into a regular expression.'),
+    Simulator('MinimizeDFA', 'MinimizeDFA', 'minimizedfa', '4.7', 'Minimizing a DFA',
+              'shows step by step how a DFA is minimized: the reachable states, the table of the separable '
+              'pairs of states, and the equivalence classes.'),
     Simulator('LRStates', 'LR-Table', 'lrstates', '10.5', 'The LR States of a Grammar',
               'shows step by step how the states of a canonical LR parser are computed for a grammar and how '
               'they are examined for conflicts.'),

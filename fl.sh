@@ -12,6 +12,7 @@ pip install matplotlib        # plots, e.g. in Chapter-03/03-Exam-Evaluation.ipy
 pip install ./Simulators/NFA2DFA     # command NFA2DFA, simulator for Section 4.3; run fl.sh in the root of the repository
 pip install ./Simulators/RegExp2NFA  # command RegExp2NFA, simulator for Section 4.4; run fl.sh in the root of the repository
 pip install ./Simulators/DFA2RegExp  # command DFA2RegExp, simulator for Section 4.5; run fl.sh in the root of the repository
+pip install ./Simulators/MinimizeDFA # command MinimizeDFA, simulator for Section 4.7; run fl.sh in the root of the repository
 pip install ./Simulators/LR-Table    # command LRStates, simulator for Section 10.5; run fl.sh in the root of the repository
 
 
