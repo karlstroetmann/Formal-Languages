@@ -112,6 +112,17 @@
 % Graphics, colors, boxes, and floats
 %======================================================================
 \usepackage{graphicx}
+% The print version takes the 300 dpi copies of the raster images that
+% Abbildungen/print-images.py writes to print/, if they exist.
+\ifprintversion
+  \NewCommandCopy{\originalincludegraphics}{\includegraphics}
+  \RenewDocumentCommand{\includegraphics}{s O{} m}{%
+    \IfFileExists{print/#3}%
+      {\IfBooleanTF{#1}{\originalincludegraphics*[#2]{print/#3}}%
+                       {\originalincludegraphics[#2]{print/#3}}}%
+      {\IfBooleanTF{#1}{\originalincludegraphics*[#2]{#3}}%
+                       {\originalincludegraphics[#2]{#3}}}}
+\fi
 \usepackage{xcolor}
 \usepackage[skins]{tcolorbox}
 \usepackage{placeins}  % \FloatBarrier

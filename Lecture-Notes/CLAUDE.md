@@ -35,6 +35,10 @@ pdflatex -shell-escape formal-languages.tex
   defines `\printversion` and reads `formal-languages.tex`, where `\ifprintversion` selects the settings that
   differ.  The print version reads the chapters with `\input` instead of `\include`, so that it does not
   overwrite the chapter aux files of the online version.
+- KDP asks for images of 300 dpi.  Before building the print version, run `python Abbildungen/print-images.py`
+  in this directory:  it writes 300 dpi copies of the raster images to `print/` (not tracked), and the print
+  version's `\includegraphics` takes a copy from there if it exists.  Run it again after adding or changing an
+  image.
 - The figures drawn with Graphviz are rebuilt with `Abbildungen/dot-figures.sh [NAME ...]`.  Their `.dot`
   files must name the font `Atkinson Hyperlegible Next`, since TeX Live 2026 only ships this version; for an
   unknown font name, Graphviz silently uses a substitute (check with `pdffonts`).
