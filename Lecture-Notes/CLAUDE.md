@@ -86,11 +86,11 @@ pdflatex -shell-escape formal-languages.tex
   spans several lines has the `;` on a line of its own, in the column of the `|`.  When the text refers to a
   rule by its lines, the range includes the line of the `;`.  In the text, complete statements keep their `;`,
   while fragments that the text calls alternatives (e.g. `expr: product`) have none.
-- In the grammars of chapter 13 (`compiler.lark`, `compiler-for.lark`), the aliases stand at the end of their
-  lines, aligned in columns.  The short names `stmnt`, `stmnts`, `decls`, and `params` keep the listings narrow
-  enough for `\small`.  The author wants all aliases of a grammar written the same way:  If a line ever gets too
-  wide, every alias moves to a line of its own (`->` and everything after it, aligned with the first symbol of
-  the alternative), not just the one that is too wide.
+- In the grammars of chapter 13 (`compiler.lark` and the solution `Exercises/compiler-for.lark`), the aliases
+  stand at the end of their lines, aligned in columns.  The short names `stmnt`, `stmnts`, `decls`, and `params`
+  keep the listings narrow enough for `\small`.  The author wants all aliases of a grammar written the same way:
+  If a line ever gets too wide, every alias moves to a line of its own (`->` and everything after it, aligned
+  with the first symbol of the alternative), not just the one that is too wide.
 - Listings are set in `\small` (or larger), never in `\footnotesize`.  A listing that is too wide is fixed by
   breaking its lines, smaller margins, or `gobble`, not by a smaller font.
 - Grammars for Larkita are set with the Pygments lexers in `larkita_lexer.py`:
@@ -106,10 +106,14 @@ pdflatex -shell-escape formal-languages.tex
   listed in `~/.latexminted_config` as well; the same rules apply after a change.  Pytunia (0.5 or newer)
   ships the identical class as the Pygments plugin `pytunia` (`pytunia/pygments_lexer.py`), which the
   notebooks use via `Code(filename=..., language='pytunia')`; keep both copies of the class identical.
-- The notebooks keep their grammars in `.lark` files next to them (chapter 13: `compiler.lark` and
-  `compiler-for.lark`, each containing the grammar rules followed by the lexical definitions), display them
-  with `Code(filename=..., language='larkita')`, and load them with `Larkita.open`.  Listings of these grammars show the contents of the files, so line numbers in
-  the text count from the first line of the file.
+- The notebooks keep their grammars in `.lark` files next to them (chapter 13: `compiler.lark`, containing the
+  grammar rules followed by the lexical definitions), display them with `Code(filename=..., language='larkita')`,
+  and load them with `Larkita.open`.  Listings of these grammars show the contents of the files, so line numbers
+  in the text count from the first line of the file.
+- Solutions of exercises are never committed, since the students see the repository.  The solution of the
+  exercise on the `for` loop of `C` at the end of chapter 13 (`Compiler-For.ipynb`, `compiler-for.lark`, and
+  its example programs) lives in the directory `../Python/Chapter-13/Exercises/`, which `.gitignore` excludes
+  and which reaches the other computers through iCloud.
 - Inline code with spaces (`\texttt`, `\mytt`, `\verb`) can be broken across two lines.  The author wants
   such code displayed on a line of its own (`\\[0.2cm]` `\hspace*{1.3cm}` ... `\\[0.2cm]`).
 - The page layout is A4 with a 17cm text block.  The author does not want text or fonts to become smaller.

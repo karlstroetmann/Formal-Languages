@@ -4,7 +4,7 @@
  ***/
 int is_prime(int n) {
     int f;
-    for (f = 2 .. n-1) {
+    for (f = 2; f < n; f = f + 1) {
         if (n % f == 0)
             return 0;
     }
@@ -14,7 +14,7 @@ int is_prime(int n) {
 int main() {
     int n;
     int p;
-    for (n = 2 .. 100) {
+    for (n = 2; n < 100; n = n + 1) {
         p = is_prime(n);
         if (p > 0) {
             println(p);
