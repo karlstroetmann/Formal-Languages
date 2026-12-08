@@ -294,8 +294,8 @@ it, or store it without having to know anything about the internals of the parse
               ]{python3}
    Names2Values = {}
 
-   def evaluate_adt(adt):
-       match adt:
+   def evaluate_ast(ast):
+       match ast:
            case ('NUMBER', value):
                return float(value)
            case ('IDENTIFIER', var_name):
@@ -304,19 +304,19 @@ it, or store it without having to know anything about the internals of the parse
                    return 0.0
                return Names2Values[var_name]
            case ((':=', ';'), ('IDENTIFIER', var_name), expr):
-               Names2Values[var_name] = evaluate_adt(expr)
+               Names2Values[var_name] = evaluate_ast(expr)
            case (';', expr):
-               print(evaluate_adt(expr))
+               print(evaluate_ast(expr))
            case (('+' | '-' | '*' | '/') as op, left, right):
-               val_left  = evaluate_adt(left )
-               val_right = evaluate_adt(right)
+               val_left  = evaluate_ast(left )
+               val_right = evaluate_ast(right)
                match op:
                    case '+': return val_left + val_right
                    case '-': return val_left - val_right
                    case '*': return val_left * val_right
                    case '/': return val_left / val_right
            case _:
-               raise ValueError(f"Unknown ADT structure: {adt}")
+               raise ValueError(f"Unknown AST structure: {ast}")
 \end{minted}
 \vspace*{-0.3cm}
 \caption{Evaluating the abstract syntax tree.}
@@ -325,7 +325,7 @@ it, or store it without having to know anything about the internals of the parse
 
 \noindent
 Figure \ref{fig:01-Calculator.ipynb:eval} on page \pageref{fig:01-Calculator.ipynb:eval} shows the
-function \texttt{evaluate\_adt} that implements the semantics of our calculator.
+function \texttt{evaluate\_ast} that implements the semantics of our calculator.
 \begin{enumerate}
 \item Line 1 initializes the dictionary \texttt{Names2Values}.  For every identifier $x$ that is defined
       interactively, \texttt{Names2Values[$x$]} is the value associated with $x$.
@@ -351,7 +351,7 @@ function \texttt{evaluate\_adt} that implements the semantics of our calculator.
       performed.
 \item Lines 24--25 catch the case that the abstract syntax tree has a shape that is not supported.  If
       this happens, we have made a mistake, either in the grammar or in the function
-      \texttt{evaluate\_adt}.
+      \texttt{evaluate\_ast}.
 \end{enumerate}
 \FloatBarrier
 
@@ -373,9 +373,9 @@ function \texttt{evaluate\_adt} that implements the semantics of our calculator.
                 if s == '':
                     break
                 # 1. Parse the string into a nested tuple
-                adt = parser.parse(s)
+                ast = parser.parse(s)
                 # 2. Evaluate the nested tuple
-                evaluate_adt(adt)
+                evaluate_ast(ast)
             except (EOFError, NotImplementedError):  # no input possible
                 break
             except Exception as e:
@@ -421,7 +421,7 @@ Extend the grammar shown in Figure \ref{fig:01-Calculator.ipynb:grammar} so that
 the \blue{exponentiation operator} \squoted{**} and the \blue{unary minus}\index{unary minus}.  The exponentiation operator
 binds stronger than multiplication and it is \blue{right associative}\index{right associative}, i.e.~the expression
 \texttt{2 ** 3 ** 2} has the value $2^{(3^2)} = 512$.  Furthermore, extend the function
-\texttt{evaluate\_adt} accordingly.
+\texttt{evaluate\_ast} accordingly.
 
 \hint
 Introduce a new syntactic variable \texttt{power} between \texttt{product} and \texttt{factor} and make
@@ -602,7 +602,7 @@ For example, the nested tuple of the previous example is converted into
 \texttt{('NUMBER', '4')))},
 \\[0.2cm]
 which represents the expression \texttt{(1 - 2 * 3) - 4}.  This is the same tuple that is returned by the
-parser of Section \ref{section:calculator}.  Therefore, the function \texttt{evaluate\_adt} shown in Figure
+parser of Section \ref{section:calculator}.  Therefore, the function \texttt{evaluate\_ast} shown in Figure
 \ref{fig:01-Calculator.ipynb:eval} can be used without any change.  The read-eval-print loop differs from the
 one shown in Figure \ref{fig:01-Calculator.ipynb:main} only in that it applies the function
 \texttt{to\_binary} to the nested tuple before it evaluates the tuple.
