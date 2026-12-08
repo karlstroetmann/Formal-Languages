@@ -10,6 +10,10 @@
 \newif\ifprintversion
 \ifdefined\printversion \printversiontrue \fi
 
+% The print version is two-sided: chapters start on a right-hand page.
+\ifprintversion
+  \PassOptionsToClass{twoside,openright}{report}
+\fi
 \documentclass[11pt,a4paper,fleqn]{report}
 
 % \include writes an aux file per chapter, whose name does not depend on the
@@ -137,8 +141,18 @@
 
 \pagestyle{fancy}
 \fancyfoot[C]{--- \thepage/\pageref{LastPage}\ ---}
-\fancyhead[R]{\leftmark}
-\fancyhead[L]{\rightmark}
+\ifprintversion
+  % Mirrored running heads: the chapter on left pages, the section on right
+  % pages, both at the outer edge.  The pages that \cleardoublepage inserts
+  % before a chapter stay empty (package emptypage).
+  \fancyhead{}
+  \fancyhead[LE]{\leftmark}
+  \fancyhead[RO]{\rightmark}
+  \usepackage{emptypage}
+\else
+  \fancyhead[R]{\leftmark}
+  \fancyhead[L]{\rightmark}
+\fi
 \renewcommand{\chaptermark}[1]{\markboth{\chaptername \ \thechapter.\ #1}{}}
 \renewcommand{\sectionmark}[1]{\markright{\thesection. \ #1}{}}
 
