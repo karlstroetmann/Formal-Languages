@@ -238,9 +238,13 @@ To illustrate this approach, we develop a scanner that tokenizes simple arithmet
       order in which the alternatives are written down, \textsl{Python}'s \texttt{re} module chooses the
       \emph{first} alternative---reading from left to right---that matches at the current position.  Therefore,
       the order of the pairs in the token specification is significant: More specific patterns have to be listed
-      before more general ones.  For instance, if our language had keywords, the regular expressions for these
-      keywords would have to precede the regular expression used for identifiers, since otherwise every keyword
-      would incorrectly be recognized as an identifier.
+      before more general ones.  For instance, the pattern for \texttt{MISMATCH} matches every single character
+      and therefore has to be the last one in the list.  Keywords are a more subtle case:  If our language had
+      keywords like ``\texttt{if}'', it would not be enough to put the pattern for ``\texttt{if}'' before the
+      pattern for identifiers, since then the identifier ``\texttt{iffy}'' would be split into the keyword
+      ``\texttt{if}'' and the identifier ``\texttt{fy}''.  Therefore, a scanner that is built with the module
+      \texttt{re} usually recognizes keywords as identifiers first and then looks them up in a dictionary of
+      keywords.
       \eox
 \item Lines 21--22 define the class \texttt{Token}\index{Token@\texttt{Token} (class)} using the function
       \texttt{collections.namedtuple}.  Every object of this class has four attributes, namely \texttt{type},
