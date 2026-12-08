@@ -30,6 +30,11 @@ pdflatex -shell-escape formal-languages.tex
 - The PDF is not tracked, since every version would stay in the history.  It is published as the asset of
   the GitHub release `lecture-notes`: `gh release upload lecture-notes formal-languages.pdf --clobber`.
   Keep the images small (about 200 dpi at the printed width), since the PDF contains all of them.
+- The print version for KDP is built from the same source:  `pdflatex -shell-escape formal-languages-print.tex`
+  and `bibtex formal-languages-print`, run 2–3 times like the online version.  `formal-languages-print.tex` only
+  defines `\printversion` and reads `formal-languages.tex`, where `\ifprintversion` selects the settings that
+  differ.  The print version reads the chapters with `\input` instead of `\include`, so that it does not
+  overwrite the chapter aux files of the online version.
 - The figures drawn with Graphviz are rebuilt with `Abbildungen/dot-figures.sh [NAME ...]`.  Their `.dot`
   files must name the font `Atkinson Hyperlegible Next`, since TeX Live 2026 only ships this version; for an
   unknown font name, Graphviz silently uses a substitute (check with `pdffonts`).

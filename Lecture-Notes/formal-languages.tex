@@ -1,6 +1,23 @@
 % Compile with:  pdflatex -shell-escape formal-languages.tex
 % (minted calls the external program pygmentize).
+%
+% The print version for KDP is built from the same source:
+%   pdflatex -shell-escape formal-languages-print.tex
+%   bibtex formal-languages-print
+% That file defines \printversion and then reads this file, so the print
+% version has its own PDF, index, and aux file.  \ifprintversion selects the
+% settings that differ between the two versions.
+\newif\ifprintversion
+\ifdefined\printversion \printversiontrue \fi
+
 \documentclass[11pt,a4paper,fleqn]{report}
+
+% \include writes an aux file per chapter, whose name does not depend on the
+% job.  The print version reads the chapters with \input, so that its labels
+% go into its own aux file and do not overwrite those of the online version.
+\ifprintversion
+  \renewcommand{\include}[1]{\clearpage\input{#1}\clearpage}
+\fi
 
 %======================================================================
 % Page layout
