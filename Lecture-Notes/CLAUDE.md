@@ -47,6 +47,7 @@ pdflatex -shell-escape formal-languages.tex
 
 - `formal-languages.tex` is the main file: preamble (grouped by purpose, `hyperref`/`glossaries` last),
   then the `\include`d chapters.  Figures are included as `\includegraphics{Abbildungen/...}`.
+- `preface.tex` holds the preface, which comes before the table of contents.
 - Chapter order: introduction, regular-expressions, scanners, finite-state-machines, regular-languages,
   context-free-languages, larkita, larkita-interpreter (chapter 8), earley-parser, shift-reduce-parser +
   lr-parser (chapter 10), larkita-lalr, pytunia, compiler + compiler-2 (chapter 13).
