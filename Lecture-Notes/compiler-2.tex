@@ -1038,17 +1038,28 @@ When we translate an expression statement of the form
 \hspace*{1.3cm}
 \textsl{expr} \mytt{;}
 \\[0.2cm]
-we assume that the evaluation of the expression does not leave a value on the stack.
-At present, the only expression whose evaluation does not create a value is an invocation of the function
-\mytt{println}.  Then in order to evaluate the expression statement, we just have to evaluate the expression.
-Therefore, we have
+the value of the expression is not needed.  As the execution of a statement must not change the size of the
+stack, this value has to be removed from the stack, which is done by the command \mytt{pop}.  The only exception
+is an invocation of the function \mytt{println}:  As the method \mytt{println} returns \mytt{void}, its invocation
+leaves no value on the stack.  Therefore, if we have
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_stmnt}(\textsl{expr}\mytt{;}, \mytt{class\_name})
-=  \mytt{compile\_expr}(\textsl{expr}, \mytt{class\_name})$.
+$\mytt{compile\_expr}(\textsl{expr}, \mytt{class\_name}) = \pair(L, s)$,
 \\[0.2cm]
-Figure \ref{fig:Compiler.ipynb:compile:expr_stmnt} on page \pageref{fig:Compiler.ipynb:compile:expr_stmnt} shows how the
-translation of an expression statement is implemented.
+then we define
+\\[0.2cm]
+\hspace*{1.3cm}
+$\mytt{compile\_stmnt}(\textsl{expr}\mytt{;}, \mytt{class\_name}) = \pair(L, s)$
+\quad if \textsl{expr} invokes \mytt{println}, and
+\\[0.1cm]
+\hspace*{1.3cm}
+$\mytt{compile\_stmnt}(\textsl{expr}\mytt{;}, \mytt{class\_name}) = \pair(L + \mytt{[pop]}, s)$
+\quad otherwise.
+\\[0.2cm]
+The command \mytt{pop} does not increase the size of the stack.  Figure
+\ref{fig:Compiler.ipynb:compile:expr_stmnt} on page \pageref{fig:Compiler.ipynb:compile:expr_stmnt} shows how the
+translation of an expression statement is implemented:  Lines 4--5 translate an invocation of \mytt{println},
+while lines 6--8 append the command \mytt{pop} to the code of any other expression.
 
 \begin{figure}[!ht]
 \centering
@@ -1065,8 +1076,11 @@ translation of an expression statement is implemented.
 def compile_stmnt(stmnt, class_name):
     match stmnt:
         ...
-        case _: # it must be an expression statement
+        case 'call', 'println', *args:
             return compile_expr(stmnt, class_name)
+        case _: # any other expression statement
+            CmdLst, sz = compile_expr(stmnt, class_name)
+            return CmdLst + [indent('pop')], sz
 \end{minted}
 \vspace*{-0.3cm}
 \caption{Translation of an expression statement.}
