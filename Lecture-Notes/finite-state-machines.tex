@@ -2391,11 +2391,40 @@ Since $V_k \subseteq Q \times Q$ and the set $Q \times Q$ is finite, there must 
 \hspace*{1.3cm}
 $V_{K+1} = V_K$.
 \\[0.2cm]
-We can therefore define two states $p$ and $q$ to be equivalent iff $\pair(p,q) \not\in V_K$:
+The set $V_K$ contains exactly the pairs of separable states.  Hence, the equivalence relation $\sim$ that has
+been defined above can be computed as follows.
+
+\begin{Proposition}
+For all states $p, q \in Q$ we have
 \\[0.2cm]
 \hspace*{1.3cm}
-$p \sim q \; \stackrel{\mathrm{def}}{\Longleftrightarrow} \; \pair(p,q) \not\in V_K$.
-\\[0.2cm]
+$p \sim q \quad \Longleftrightarrow \quad \pair(p,q) \not\in V_K$.
+\end{Proposition}
+
+\proofEng
+We show by induction on $k$ that $\pair(p,q) \in V_k$ holds if and only if there is a string of length at most
+$k$ that separates $p$ and $q$.
+\begin{enumerate}
+\item[B.C.:] $k=0$
+
+     The only string of length $0$ is $\lambda$, and $\lambda$ separates $p$ and $q$ iff exactly one of these
+     states is accepting, i.e.~iff $\pair(p,q) \in V_0$.
+\item[I.S.:] $k \mapsto k + 1$
+
+     A string of length at most $k+1$ is either the empty string $\lambda$ or it has the form $c\,t$, where
+     $c \in \Sigma$ and $t$ is a string of length at most $k$.  The string $c\,t$ separates $p$ and $q$ iff $t$
+     separates the states $\delta(p,c)$ and $\delta(q,c)$, since $\delta^*(p, c\,t) = \delta^*(\delta(p,c), t)$.
+     By the induction hypothesis, such a string $t$ exists iff
+     $\langle \delta(p,c), \delta(q,c) \rangle \in V_k$.  As $\lambda$ separates $p$ and $q$ iff
+     $\pair(p,q) \in V_0 \subseteq V_k$, a string of length at most $k+1$ separates $p$ and $q$ iff
+     $\pair(p,q) \in V_k$ or there is a letter $c$ such that $\langle \delta(p,c), \delta(q,c) \rangle \in V_k$.
+     By definition, this is the case iff $\pair(p,q) \in V_{k+1}$.
+\end{enumerate}
+Since $V_{K+1} = V_K$, the definition of the sequence $(V_k)_{k\in\mathbb{N}}$ implies that $V_k = V_K$ holds for
+all $k \geq K$.  Therefore, $p$ and $q$ are separable iff $\pair(p,q) \in V_K$, and they are equivalent iff
+$\pair(p,q) \not\in V_K$. \qed
+
+\noindent
 Next, for a state $p \in Q$ we define the \blue{equivalence class} of $p$ as the set
 \\[0.2cm]
 \hspace*{1.3cm}
@@ -2411,6 +2440,9 @@ Next, we define the function $\Delta: \mathcal{Q}_\sim \times \Sigma \rightarrow
 \hspace*{1.3cm}
 $\Delta\bigl([q]_\sim, c\bigr) := \bigl[ \delta(q, c) \bigr]_\sim$.
 \\[0.2cm]
+This definition does not depend on the choice of the state $q$ that represents the equivalence class
+$[q]_\sim$:  If $p \sim q$, then also $\delta(p,c) \sim \delta(q,c)$, because if a string $s$ separated the states
+$\delta(p,c)$ and $\delta(q,c)$, then the string $c\,s$ would separate the states $p$ and $q$.
 Finally, we define the set of accepting equivalence classes $\widehat{A}$ as
 \\[0.2cm]
 \hspace*{1.3cm}
@@ -2421,7 +2453,44 @@ Then, the \simtextsc{Dfa}
 \hspace*{1.3cm}
 $\mathtt{Min}(F) := \bigl\langle \mathcal{Q}_\sim, \Sigma, \Delta, [q_0]_\sim, \widehat{A} \bigr\rangle$
 \\[0.2cm]
-is the minimal complete \simtextsc{Dfa} that accepts the same language as the \simtextsc{Dfa} $F$.
+is the minimal complete \simtextsc{Dfa} that accepts the same language as the \simtextsc{Dfa} $F$.  This is
+the content of the following theorem.
+
+\begin{Theorem}
+The \simtextsc{Dfa} $\mathtt{Min}(F)$ accepts the same language as the \simtextsc{Dfa} $F$, and every complete
+\simtextsc{Dfa} that accepts this language has at least as many states as $\mathtt{Min}(F)$.
+\end{Theorem}
+
+\proofEng
+Let $\Delta^*$ be the extension of $\Delta$ to strings that is defined in the same way as $\delta^*$.  An
+induction on the string $w$ shows that
+\\[0.2cm]
+\hspace*{1.3cm}
+$\Delta^*\bigl([q]_\sim, w\bigr) = \bigl[\delta^*(q, w)\bigr]_\sim$ \quad for all $q \in Q$ and all
+$w \in \Sigma^*$.
+\\[0.2cm]
+Since an accepting state is never equivalent to a state that is not accepting, we have $[q]_\sim \in \widehat{A}$
+iff $q \in A$.  Therefore, $\mathtt{Min}(F)$ accepts a string $w$ iff $\delta^*(q_0, w) \in A$, i.e.~iff $F$
+accepts $w$.
+
+In order to prove the second claim, assume that $G = \langle Q', \Sigma, \delta', q_0', A' \rangle$ is a complete
+\simtextsc{Dfa} that accepts the language $L(F)$ and that has fewer states than $\mathtt{Min}(F)$.  As all states of
+$F$ are reachable, every equivalence class has the form $[\delta^*(q_0, u)]_\sim$ for some string $u$.  We choose
+such a string for every equivalence class.  As $G$ has fewer states than there are equivalence classes, there are
+two of these strings $u$ and $v$ such that the classes $[\delta^*(q_0,u)]_\sim$ and $[\delta^*(q_0,v)]_\sim$ are
+different, while ${\delta'}^*(q_0', u) = {\delta'}^*(q_0', v)$.  Then the states $\delta^*(q_0,u)$ and
+$\delta^*(q_0,v)$ are not equivalent, so there is a string $s$ that separates them.  Hence, exactly one of the
+strings $u\,s$ and $v\,s$ is an element of $L(F)$.  On the other hand, $G$ is in the same state after reading
+$u\,s$ and after reading $v\,s$, since
+\\[0.2cm]
+\hspace*{1.3cm}
+${\delta'}^*(q_0', u\,s) = {\delta'}^*\bigl({\delta'}^*(q_0', u), s\bigr)
+ = {\delta'}^*\bigl({\delta'}^*(q_0', v), s\bigr) = {\delta'}^*(q_0', v\,s)$.
+\\[0.2cm]
+Therefore, either both strings are elements of $L(G)$ or none of them is.  This contradicts $L(G) = L(F)$. \qed
+
+\noindent
+This theorem is also proved in the book by Hopcroft, Motwani, and Ullman \cite{hopcroft:06}.
 
 \exampleEng
 We consider the  \simtextsc{Dfa} shown in Figure \ref{fig:nicht-gleichwertig.dot} and apply the algorithm
