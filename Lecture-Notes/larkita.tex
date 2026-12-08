@@ -15,15 +15,15 @@
 \end{figure}
 \pagebreak
 
-Many modern programming languages, e.g.~\texttt{C}, \textsl{Java}, or \textsc{Go} can
-be parsed using a so-called \blue{canonical LR(1)-Parser}\footnote{
+Many modern programming languages, e.g.~\texttt{C}, \textsl{Java}, or \textsc{Go}, can
+be parsed using a so-called \blue{canonical LR(1) parser}\footnote{
   LR(1) is an acronym:  The input is read from \underline{L}eft to right, the parser constructs a
   \underline{R}ightmost derivation in reverse, and it uses \underline{1} token of lookahead.
   We will discuss the theory of canonical LR(1) parsing in Chapter \ref{chapter:bottom-up}.}.
 Therefore, this chapter introduces the parser generator
 \href{https://github.com/karlstroetmann/Larkita}{\simtextsc{Larkita}}\index{Larkita@\simtextsc{Larkita}}, which can
 be used to generate a parser for any language that has an LR(1) grammar.\footnote{
-  \simtextsc{Larkita} is a light-weight version of the parser generator
+  \simtextsc{Larkita} is a lightweight version of the parser generator
   \href{https://lark-parser.readthedocs.io/}{\simtextsc{Lark}}.  It is a pure \textsl{Python} library that can
   be installed via the command
   \\[0.1cm]
@@ -142,12 +142,12 @@ very same file that also declares the grammar rules.
 \end{figure}
 
 \noindent
-\simtextsc{Larkita} distinguishes syntactical variables from tokens by their spelling:  The names of
-\blue{syntactical variables} have to be written in \textsl{lower case}, while the names of \blue{tokens} have
-to be written in \textsl{upper case}.  Therefore, \texttt{expr} is a syntactical variable, while
+\simtextsc{Larkita} distinguishes syntactic variables from tokens by their spelling:  The names of
+\blue{syntactic variables} have to be written in \textsl{lower case}, while the names of \blue{tokens} have
+to be written in \textsl{upper case}.  Therefore, \texttt{expr} is a syntactic variable, while
 \texttt{NUMBER} is a token.  Figure \ref{fig:01-Calculator.ipynb:grammar} is discussed line by line.
 \begin{enumerate}
-\item Line 1 -- 3 define the syntactical variable \texttt{stmnt}.  This definition corresponds to the two
+\item Lines 1--3 define the syntactic variable \texttt{stmnt}.  This definition corresponds to the two
       grammar rules
       \\[0.2cm]
       \hspace*{1.3cm}
@@ -164,12 +164,12 @@ to be written in \textsl{upper case}.  Therefore, \texttt{expr} is a syntactical
       Line breaks have no meaning for \simtextsc{Larkita}, but we write every alternative on a line of its
       own and terminate a rule that spans several lines with a semicolon on a line of its own.
 
-      As \texttt{stmnt} is the first syntactical variable of the grammar, it is the \blue{start symbol}.
-\item Line 5 -- 13 define the variables \texttt{expr} and \texttt{product}.  These rules are literal
+      As \texttt{stmnt} is the first syntactic variable of the grammar, it is the \blue{start symbol}.
+\item Lines 5--13 define the variables \texttt{expr} and \texttt{product}.  These rules are literal
       transcriptions of the corresponding rules of Figure \ref{fig:calculator.g}.  In particular, they
       encode the \blue{precedence}\index{precedence!of arithmetic operators} of the arithmetic operators, and they are \blue{left recursive}.
       Left recursion is not a problem here, since LR parsing is a \blue{bottom-up} technique.
-\item Line 15 -- 18 define the variable \texttt{factor}.  The annotation \texttt{\%ignore "(", ")"} at the end
+\item Lines 15--18 define the variable \texttt{factor}.  The annotation \texttt{\%ignore "(", ")"} at the end
       of line 15 is explained below, when we discuss the abstract syntax tree.
 \item Line 21 imports predefined token definitions from the library \texttt{common} that is shipped
       with \simtextsc{Larkita}.  Several imports are separated by commas.  Instead of writing our own regular
@@ -182,9 +182,9 @@ to be written in \textsl{upper case}.  Therefore, \texttt{expr} is a syntactical
             \\[0.2cm]
             renames this token to \texttt{IDENTIFIER}.
       \item \texttt{NUMBER} matches both integers and floating point numbers.
-      \item \texttt{WS} matches \blue{white space}, i.e.~blanks, tabulators, and newlines.
+      \item \texttt{WS} matches \blue{whitespace}, i.e.~blanks, tabulators, and newlines.
       \end{enumerate}
-\item Line 24 instructs the scanner to discard all white space.
+\item Line 24 instructs the scanner to discard all whitespace.
 \end{enumerate}
 The notebook reads this file and creates the parser with the commands
 \\[0.2cm]
@@ -218,7 +218,7 @@ an alternative of a grammar rule, then the tuple that is built for this alternat
       this literal.  If it contains several literals, the head is the tuple of these literals in the order in
       which they are written.
 \item All other symbols of the alternative become the \blue{children} of the tuple, i.e.~its remaining
-      components:  For a syntactical variable, the child is its abstract syntax tree, while a named token like
+      components:  For a syntactic variable, the child is its abstract syntax tree, while a named token like
       \texttt{NUMBER} yields a pair consisting of the name of the token and the text that has been read.
       For example, the number 42 yields the pair
       \\[0.2cm]
@@ -232,7 +232,7 @@ an alternative of a grammar rule, then the tuple that is built for this alternat
       single symbol and returns the abstract syntax tree of \texttt{expr}.  This is exactly what we want,
       because the only purpose of the parentheses is to override the precedence of the operators.  Note
       that this annotation is unrelated to the directive \texttt{\%ignore WS;} in line 24, which tells the
-      scanner to discard white space.
+      scanner to discard whitespace.
 \end{enumerate}
 For example, the alternative \texttt{expr "+" product} yields the tuple
 \\[0.2cm]
@@ -328,22 +328,22 @@ function \texttt{evaluate\_adt} that implements the semantics of our calculator.
       represented as nested tuples.  It is just as natural for an abstract syntax tree that is represented as a
       nested tuple:  Every case of the \texttt{match} statement corresponds to one of the shapes that occur in
       our abstract syntax tree.
-\item Line 5 -- 6 evaluate a number.  This is the place where the string produced by the scanner is
+\item Lines 5--6 evaluate a number.  This is the place where the string produced by the scanner is
       converted into a floating point number.
-\item Line 7 -- 11 evaluate a variable.  If the variable has not been defined previously, an error message
+\item Lines 7--11 evaluate a variable.  If the variable has not been defined previously, an error message
       is printed and the value $0.0$ is returned.
-\item Line 12 -- 13 implement an assignment:  The expression on the right hand side is evaluated and the
+\item Lines 12--13 implement an assignment:  The expression on the right hand side is evaluated and the
       resulting value is stored in the dictionary \texttt{Names2Values}.  Note that the pattern in line 12
       extracts the name of the variable from the token \texttt{('IDENTIFIER', var\_name)} and that an
       assignment does not return a value.
-\item Line 14 -- 15 implement an expression statement:  The expression is evaluated and the resulting value
+\item Lines 14--15 implement an expression statement:  The expression is evaluated and the resulting value
       is printed.
-\item Line 16 -- 23 evaluate the arithmetic operators.  The pattern in line 16 uses an \blue{or pattern}\index{pattern matching!or pattern} in
+\item Lines 16--23 evaluate the arithmetic operators.  The pattern in line 16 uses an \blue{or pattern}\index{pattern matching!or pattern} in
       order to capture all four binary operators at once.  The keyword \texttt{as} binds the operator that
       has actually been found to the variable \texttt{op}.  Then, both operands are evaluated recursively
-      and the inner \texttt{match} statement in line 19 -- 23 selects the operation that has to be
+      and the inner \texttt{match} statement in lines 19--23 selects the operation that has to be
       performed.
-\item Line 24 -- 25 catch the case that the abstract syntax tree has a shape that is not supported.  If
+\item Lines 24--25 catch the case that the abstract syntax tree has a shape that is not supported.  If
       this happens, we have made a mistake, either in the grammar or in the function
       \texttt{evaluate\_adt}.
 \end{enumerate}
@@ -386,18 +386,18 @@ the function \texttt{main}, which is a \blue{read-eval-print loop}\index{read-ev
 command line and then performs the two steps that we have discussed:  Line 8 parses the string into a nested
 tuple and line 10 evaluates this tuple.  The loop is terminated as soon as the user enters an empty line.  It is
 also terminated if no input can be read at all:  Then the function \texttt{input} raises an \texttt{EOFError}
-or, inside a Jupyter notebook that is executed automatically, a \texttt{NotImplementedError}.  Line 11 -- 12
+or, inside a \textsl{Jupyter} notebook that is executed automatically, a \texttt{NotImplementedError}.  Lines 11--12
 catch these exceptions.
 
 Observe how \simtextsc{Larkita} reports errors:  Instead of calling an error function that has been provided
 by the user, \simtextsc{Larkita} raises an \blue{exception}.  Both lexical errors and syntax errors are
-signalled by subclasses of the class \texttt{larkita.UnexpectedInput}.  As these exceptions carry
+signaled by subclasses of the class \texttt{larkita.UnexpectedInput}.  As these exceptions carry
 the position where the error has occurred, the messages produced by \simtextsc{Larkita} are usually much more
 informative than the messages that we could produce ourselves with a modest amount of effort.  The
-\texttt{try}-\texttt{except} statement in line 3 and line 13 -- 14 catches these exceptions so that a
+\texttt{try}-\texttt{except} statement in line 3 and lines 13--14 catches these exceptions so that a
 single erroneous input does not terminate the calculator.
 
-The Jupyter notebook \texttt{01-Calculator}, which is available at
+The \textsl{Jupyter} notebook \texttt{01-Calculator}, which is available at
 \\[0.2cm]
 \hspace*{1.3cm}
 \href{https://github.com/karlstroetmann/Formal-Languages/blob/master/Python/Chapter-07/01-Calculator.ipynb}{Python/Chapter-07/01-Calculator.ipynb}
@@ -418,7 +418,7 @@ binds stronger than multiplication and it is \blue{right associative}\index{righ
 \texttt{evaluate\_adt} accordingly.
 \\[0.2cm]
 \hint
-Introduce a new syntactical variable \texttt{power} between \texttt{product} and \texttt{factor} and make
+Introduce a new syntactic variable \texttt{power} between \texttt{product} and \texttt{factor} and make
 this variable right recursive.  The section on symbolic differentiation shows how an \blue{alias} can be used
 to distinguish the unary minus from the binary minus.
 
@@ -571,8 +571,8 @@ converts the flat tuples into the binary tuples of Section \ref{section:calculat
 \end{figure}
 
 \begin{enumerate}
-\item Line 3 -- 4 return the tuples that represent tokens unchanged.
-\item Line 5 -- 10 convert a flat tuple.  The pattern in line 5 binds the first operand to the variable
+\item Lines 3--4 return the tuples that represent tokens unchanged.
+\item Lines 5--10 convert a flat tuple.  The pattern in line 5 binds the first operand to the variable
       \texttt{first} and the list of all remaining children to the variable \texttt{rest}.  This list has the
       form $[o_1, p_2, o_2, p_3, \cdots, o_{n-1}, p_n]$.  Hence, the slice \texttt{rest[0::2]} contains the
       operators, while the slice \texttt{rest[1::2]} contains the remaining operands.  Line 9 builds a new
@@ -581,7 +581,7 @@ converts the flat tuples into the binary tuples of Section \ref{section:calculat
       does:  The operands are grouped from left to right.  If the flat tuple contains a single operand, then
       the loop is not executed and the abstract syntax tree of this operand is returned.  Therefore, a tuple
       like \texttt{('expr', $p_1$)} leaves no trace in the result.
-\item Line 11 -- 12 convert all other tuples, i.e.~the tuples that represent statements:  Their head is kept and
+\item Lines 11--12 convert all other tuples, i.e.~the tuples that represent statements:  Their head is kept and
       their children are converted recursively.
 \end{enumerate}
 For example, the nested tuple of the previous example is converted into
@@ -601,7 +601,7 @@ parser of Section \ref{section:calculator}.  Therefore, the function \texttt{eva
 one shown in Figure \ref{fig:01-Calculator.ipynb:main} only in that it applies the function
 \texttt{to\_binary} to the nested tuple before it evaluates the tuple.
 
-The Jupyter notebook \texttt{01-Calculator-EBNF}, which is available at
+The \textsl{Jupyter} notebook \texttt{01-Calculator-EBNF}, which is available at
 \\[0.2cm]
 \hspace*{1.3cm}
 \href{https://github.com/karlstroetmann/Formal-Languages/blob/master/Python/Chapter-07/01-Calculator-EBNF.ipynb}{Python/Chapter-07/01-Calculator-EBNF.ipynb}
@@ -731,12 +731,12 @@ stored in the file \texttt{diff.lark}, and the notebook creates the parser with 
 As the general structure of this grammar is the same as the structure of the grammar that we have
 discussed in the previous section, we only comment on those parts that are new.
 \begin{enumerate}
-\item Line 1 -- 9 define the variables \texttt{expr} and \texttt{product} in the usual way.  As
+\item Lines 1--9 define the variables \texttt{expr} and \texttt{product} in the usual way.  As
       \texttt{expr} is the first variable of the grammar, it is the start symbol.  In contrast to the
       calculator, this language has no statements:  The input is a single expression and there is no
       terminating semicolon.  Note that the second operand of the operators \squoted{*} and \squoted{/} is
       now the variable \texttt{unary} instead of the variable \texttt{factor}.
-\item Line 11 -- 13 define the variable \texttt{unary}, which implements the \blue{unary minus}.  This rule
+\item Lines 11--13 define the variable \texttt{unary}, which implements the \blue{unary minus}.  This rule
       is \blue{right recursive}\index{right recursive}, since a unary operator can be applied repeatedly:  The string
       \texttt{"-\,-x"} is a legal expression.
 
@@ -745,7 +745,7 @@ discussed in the previous section, we only comment on those parts that are new.
       built for the alternative.  Without this alias, the head would be the literal \squoted{-} and a negation
       could only be distinguished from a subtraction by the number of components of its tuple.  With the alias,
       a negation is represented by a tuple of the form \texttt{('neg', $\textsl{ast}$)}.
-\item Line 15 -- 17 define the variable \texttt{factor}, which implements exponentiation.  The interplay
+\item Lines 15--17 define the variable \texttt{factor}, which implements exponentiation.  The interplay
       between \texttt{unary} and \texttt{factor} deserves a closer look, because it encodes two
       conventions that every mathematician takes for granted:
       \begin{enumerate}
@@ -770,7 +770,7 @@ discussed in the previous section, we only comment on those parts that are new.
             \texttt{"x ** x ** x"}
             \\[0.2cm] is parsed as the expression $x^{\left(x^x\right)}$.
       \end{enumerate}
-\item Line 19 -- 24 define the variable \texttt{base}.  The strings \texttt{"exp"} and \texttt{"ln"} in
+\item Lines 19--24 define the variable \texttt{base}.  The strings \texttt{"exp"} and \texttt{"ln"} in
       line 19 and line 20 are ordinary literals, i.e.~they are recognized in exactly the same way as the
       operator symbols.  As the directive in line 26 removes the parentheses from all heads, the heads of
       these alternatives are the strings \squoted{exp} and \squoted{ln}.  Hence, the abstract syntax tree of
@@ -844,12 +844,12 @@ combines parsing and conversion.
 \noindent
 The function \texttt{convert\_leaves} is discussed next.
 \begin{enumerate}
-\item Line 3 -- 4 convert a number.  In contrast to the calculator of the previous section, the conversion
+\item Lines 3--4 convert a number.  In contrast to the calculator of the previous section, the conversion
       of a string into a number happens already at this point, because the abstract syntax tree is not
       evaluated later but rather transformed symbolically.
 
       We will tacitly assume that all numbers are integers.
-\item Line 5 -- 6 convert the variable \texttt{x}.
+\item Lines 5--6 convert the variable \texttt{x}.
 \item Line 7 is the most interesting line of this function.  The pattern \texttt{(op, *args)} matches every
       tuple that has at least one component.  The \blue{capture pattern}\index{pattern matching!capture pattern} \texttt{op}
       binds the head of the tuple to the variable \texttt{op}, while the \blue{star pattern}
@@ -863,7 +863,7 @@ The function \texttt{convert\_leaves} is discussed next.
       applies the function \texttt{convert\_leaves} to every child, while the operator ``\texttt{*}'' unpacks
       the resulting iterator into the tuple that is created.  Note that this works for unary and for binary
       operators alike.
-\item Line 10 -- 11 define the function \texttt{parse}, which combines both steps:  It parses the string
+\item Lines 10--11 define the function \texttt{parse}, which combines both steps:  It parses the string
       \texttt{s} and immediately converts the leaves of the resulting abstract syntax tree.
 \end{enumerate}
 
@@ -872,7 +872,7 @@ The string \texttt{"ln(x ** x) + exp(x * -x)"} is converted into the nested tupl
 \\[0.2cm]
 \hspace*{0.3cm}
 \texttt{('+', ('ln', ('**', 'x', 'x')), ('exp', ('*', 'x', ('neg', 'x'))))}.
-\hspace*{\fill} $\diamond$
+\eox
 
 \remarkEng
 As the heads of the tuples are determined by the grammar, it is usually sufficient to extend the grammar in
@@ -936,24 +936,24 @@ def diff(e):
 \noindent
 The function \texttt{diff} is discussed next.
 \begin{enumerate}
-\item Line 4 -- 6 implement the \blue{sum rule}\index{differentiation!sum rule}
+\item Lines 4--6 implement the \blue{sum rule}\index{differentiation!sum rule}
       $\ds\frac{\mathrm{d}\;}{\mathrm{d}x}\bigl(f(x) + g(x)\bigr) 
        = \frac{\mathrm{d}\;}{\mathrm{d}x} f(x) + \frac{\mathrm{d}\;}{\mathrm{d}x} g(x)$,
       \\[0.1cm]
-      while line 7 -- 9 implement the corresponding rule for the difference of two expressions.
-\item Line 10 -- 12 implement the \blue{product rule}\index{differentiation!product rule}
+      while lines 7--9 implement the corresponding rule for the difference of two expressions.
+\item Lines 10--12 implement the \blue{product rule}\index{differentiation!product rule}
       \\[0.2cm]
       \hspace*{1.3cm}
       $\ds\frac{\mathrm{d}\;}{\mathrm{d}x}\bigl(f(x) \cdot g(x)\bigr)
        = \Bigl(\frac{\mathrm{d}\;}{\mathrm{d}x} f(x)\Bigr) \cdot g(x)
        + f(x) \cdot \Bigl(\frac{\mathrm{d}\;}{\mathrm{d}x} g(x)\Bigr)$.
-\item Line 13 -- 15 implement the \blue{quotient rule}\index{differentiation!quotient rule}
+\item Lines 13--15 implement the \blue{quotient rule}\index{differentiation!quotient rule}
       \\[0.2cm]
       \hspace*{1.3cm}
       $\ds\frac{\mathrm{d}\;}{\mathrm{d}x}\left(\frac{f(x)}{g(x)}\right)
        = \frac{\Bigl(\frac{\mathrm{d}}{\mathrm{d}x} f(x)\Bigr) \cdot g(x)
               - f(x) \cdot \Bigl(\frac{\mathrm{d}}{\mathrm{d}x} g(x)\Bigr)}{g(x) \cdot g(x)}$.
-\item Line 16 -- 17 deal with exponentiation.  Instead of implementing a separate rule for the expression
+\item Lines 16--17 deal with exponentiation.  Instead of implementing a separate rule for the expression
       $f(x)^{g(x)}$, we use the identity
       \\[0.2cm]
       \hspace*{1.3cm}
@@ -963,10 +963,10 @@ The function \texttt{diff} is discussed next.
       useful strategy:  Rather than adding a new rule, we \blue{rewrite} the expression so that it can be
       handled by the rules that we already have.  Note that this identity is only valid if $f(x)$ is
       positive.  Our implementation ignores this side condition.
-\item Line 18 -- 19 implement the rule
+\item Lines 18--19 implement the rule
       $\ds\frac{\mathrm{d}\;}{\mathrm{d}x}\bigl(-f(x)\bigr) 
        = -\frac{\mathrm{d}\;}{\mathrm{d}x} f(x)$.
-\item Line 20 -- 22 and line 23 -- 25 implement the \blue{chain rule}\index{differentiation!chain rule} for the two functions that our
+\item Lines 20--22 and lines 23--25 implement the \blue{chain rule}\index{differentiation!chain rule} for the two functions that our
       language provides:
       \\[0.2cm]
       \hspace*{1.3cm}
@@ -978,9 +978,9 @@ The function \texttt{diff} is discussed next.
       \\[0.2cm]
       Observe that line 25 reuses the expression \texttt{e} instead of building the tree
       \texttt{('exp', f)} a second time.
-\item Line 26 -- 27 implement the base case
+\item Lines 26--27 implement the base case
       $\ds\frac{\mathrm{d}x}{\mathrm{d}x} = 1$.
-\item Line 28 is reached if none of the previous patterns did match.  In this case, the expression does
+\item Line 28 is reached if none of the previous patterns has matched.  In this case, the expression does
       not contain the variable \texttt{x} and therefore it is a constant.  As the derivative of a constant
       is $0$, the value $0$ is returned.
 \end{enumerate}
@@ -1127,7 +1127,7 @@ an expression into a \blue{normal form}\index{normal form} and therefore it cann
 expressions are mathematically equal.  Computing normal forms of algebraic expressions is a hard problem
 that is studied in the field of \blue{computer algebra}\index{computer algebra}.  \eox
 
-The Jupyter notebook \texttt{02-Differentiator}, which is available at
+The \textsl{Jupyter} notebook \texttt{02-Differentiator}, which is available at
 \\[0.2cm]
 \hspace*{1.3cm}
 \href{https://github.com/karlstroetmann/Formal-Languages/blob/master/Python/Chapter-07/02-Differentiator.ipynb}{Python/Chapter-07/02-Differentiator.ipynb}
@@ -1154,7 +1154,7 @@ Which changes are necessary in the function \texttt{toString}? \eox
 
 \section{Check Your Understanding}
 \begin{enumerate}[(a)]
-\item How does \simtextsc{Larkita} distinguish the names of \blue{syntactical variables} from the names of
+\item How does \simtextsc{Larkita} distinguish the names of \blue{syntactic variables} from the names of
       \blue{tokens}?
 \item How does \simtextsc{Larkita} determine the \blue{head} and the \blue{children} of the tuple that is built
       for an alternative of a grammar rule?

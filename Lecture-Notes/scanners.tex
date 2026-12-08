@@ -76,7 +76,7 @@ representing a valid \texttt{C} program. The compiler initially organizes these 
 \emph{tokens}, including:  
 
 \begin{enumerate}
-\item \textcolor{blue}{Keywords} or reserved words, such as, for example, ``\texttt{if}'', ``\texttt{while}'',
+\item \textcolor{blue}{Keywords} or reserved words, such as ``\texttt{if}'', ``\texttt{while}'',
       ``\texttt{for}'', and ``\texttt{switch}''. 
 \item \textcolor{blue}{Operator symbols}, for example ``\texttt{+}'', ``\texttt{+=}'', ``\texttt{<}'',
       and ``\texttt{<=}''.
@@ -141,8 +141,8 @@ character. The scanner processes this program into the following list of tokens:
      ``\texttt{printf}'', ``\texttt{(}'', ``\texttt{"Hello World!\symbol{92}n"}'', ``\texttt{)}'', ``\texttt{;}'', ``\texttt{return}'', ``\texttt{0}'', ``\texttt{;}'', ``\texttt{\}}''
    ]
    \\[0.2cm]
-Note that the scanner discards all white space characters, as these are only used to demarcate tokens.  The
-exceptions to this are those white space characters that occur inside string constants.  Furthermore, the
+Note that the scanner discards all whitespace characters, as these are only used to demarcate tokens.  The
+exceptions to this are those whitespace characters that occur inside string constants.  Furthermore, the
 comment has been removed by the scanner. 
 
 While it is certainly possible to implement a scanner by inspecting the input character by character, doing so
@@ -224,7 +224,7 @@ To illustrate this approach, we develop a scanner that tokenizes simple arithmet
             preceding regular expressions.  If this token is recognized, an unexpected character has been found
             in the input and the scanner has to report an error.
       \end{enumerate}
-\item Line 17 combines the individual regular expressions into the \blue{master pattern}.  Every regular
+\item Lines 17--19 combine the individual regular expressions into the \blue{master pattern}.  Every regular
       expression is wrapped inside a \blue{named group}\index{named group}, which is written as
       \\[0.2cm]
       \hspace*{1.3cm}
@@ -233,7 +233,7 @@ To illustrate this approach, we develop a scanner that tokenizes simple arithmet
       These named groups are then joined using the alternative operator ``\texttt{|}''.  Later, once a match has
       been found, we can ask which of the named groups is responsible for the match.
 
-      \remarkEng
+      \remarkEng\phantomsection\label{remark:first-match}
       Unlike some scanner generators, which choose the \emph{longest} matching alternative irrespective of the
       order in which the alternatives are written down, \textsl{Python}'s \texttt{re} module chooses the
       \emph{first} alternative---reading from left to right---that matches at the current position.  Therefore,
@@ -735,7 +735,7 @@ This call returns the pair
 \subsection{Character Classes}
 \index{character class}
 In order to match one out of a set of characters, we use a \blue{character class}.  If $c_1$, $\cdots$, $c_n$
-are \emph{Unicode} characters, then $\texttt{[}c_1\cdots c_n\texttt{]}$ is a regular expression that matches
+are \simtextsc{Unicode} characters, then $\texttt{[}c_1\cdots c_n\texttt{]}$ is a regular expression that matches
 any of the characters from the set $\{c_1,\cdots,c_n\}$:
 $$\mathcal{L}\bigl(\texttt{[}c_1\cdots c_n\texttt{]}\bigr) := \{ c_1, \cdots, c_n \}.$$
 Note that inside a character class, most meta-characters lose their special meaning and hence do not need to be
@@ -797,7 +797,7 @@ Here, the result is the list
 \texttt{['1', '1', '1', '2', '2', '3', '4', '5', '0', '0', '7', '4', '2', '0']},
 \\[0.2cm]
 which consists of single digits only.  The reason is the same as the reason discussed in the remark on page
-\pageref{fig:regexp-scanner.py-1}: the module \texttt{re} does not choose the \emph{longest} alternative but
+\pageref{remark:first-match}: the module \texttt{re} does not choose the \emph{longest} alternative but
 rather the \emph{first} alternative---reading from left to right---that matches at the current position.  Since
 the alternative \texttt{[0-9]} comes first and already matches a single digit, the search restarts immediately
 after this digit and the second alternative never gets a chance.  If we exchange the two alternatives, we
@@ -826,7 +826,8 @@ There are a number of \blue{predefined character classes}\index{character class!
 
       If we were to restrict ourselves to \simtextsc{Ascii} characters, this would be equivalent to the
       character class \texttt{[0-9a-zA-Z\_]}.
-\item \texttt{\symbol{92}W} matches any character that is not alphanumeric.
+\item \texttt{\symbol{92}W} matches any character that is not matched by \texttt{\symbol{92}w}, i.e.~any
+      character that is neither alphanumeric nor the underscore.
 \item \texttt{\symbol{92}b} matches at a \blue{word boundary}\index{word boundary}.  The string that is matched
       is the empty string.  Strictly speaking, \texttt{\symbol{92}b} is therefore not a character class but an
       \blue{assertion}\index{assertion}: it does not match a character but only checks a condition at the
@@ -1155,7 +1156,7 @@ This program prints the list \texttt{L = ['21']} and returns the number $21$.
 Note that the lookahead expression in Figure \ref{fig:neg-lookahead.py} has to contain the subexpression
 \texttt{[0-9]*}.  Without it, the regular expression \texttt{[0-9]+} could match the substring \texttt{'4'} of
 the string \texttt{'42 \$'}, and this substring is indeed not followed by a dollar symbol but rather by the digit
-\texttt{'2'}.  In general, negative lookahead is quite tricky and I recommend to use it sparingly.
+\texttt{'2'}.  In general, negative lookahead is quite tricky and I recommend using it sparingly.
 \eox
 
 \subsection{Examples}
@@ -1223,10 +1224,13 @@ print(f'and {len(S)} different words.')
 \end{minted}
 
 \noindent
-This program prints the following line:
+This program prints the following two lines:
 \\[0.2cm]
 \hspace*{1.3cm}
-\texttt{There are 27344 words in this book and 2579 different words.}
+\texttt{There are 27344 words in this book}
+\\
+\hspace*{1.3cm}
+\texttt{and 2579 different words.}
 
 \subsection{Further Reading}
 The material presented in this section is also available as a \textsl{Jupyter} notebook that can be found at
@@ -1397,7 +1401,7 @@ def get_max_points(text: str) -> int:
       \emph{first} position at which the regular expression $r$ matches.  If there is no match at all, the
       function returns the value \texttt{None}.
 
-      Note the difference to the function \texttt{findall} that we have used in the previous section:
+      Note the difference from the function \texttt{findall} that we have used in the previous section:
       \texttt{findall} returns \emph{all} matches as a list of strings, while \texttt{search} returns a single
       match object that also carries information about the position of the match and about the groups occurring
       in the regular expression.
@@ -1481,9 +1485,10 @@ def evaluate_students(text: str, max_points: int) -> None:
                   the student, which is either a non-empty sequence of letters, blanks, and hyphens, or a
                   sequence of exactly seven digits.
 
-                  Note that the hyphen has been escaped as ``\texttt{\symbol{92}-}'', since inside a character
-                  class an unescaped hyphen would be interpreted as the range operator that we have discussed in
-                  the previous section.
+                  Note that the hyphen has been escaped as ``\texttt{\symbol{92}-}''.  Inside a character
+                  class, an unescaped hyphen between two characters is interpreted as the range operator that we
+                  have discussed in the previous section.  Escaping the hyphen makes clear that it stands for
+                  itself.
             \item \texttt{:\symbol{92}s*} matches the colon and the whitespace that separates the identifier
                   from the scores.
             \item \texttt{(.*)\symbol{36}} is the second group.  It matches the remainder of the line, which
@@ -1580,7 +1585,7 @@ visualizes the relation between the number of points achieved and the resulting 
 \section{Converting \textsc{Html} to Text \label{section:html2text}}
 \index{Html2Text@\simtextsc{Html} to text}
 In this section, we develop a program that converts an \simtextsc{Html} file into a plain text file.  This
-program is actually quite useful: Some years ago I had a student who was blind.  If he read a web page, he
+program is actually quite useful: Some years ago I had a student who was blind.  When he read a web page, he
 would use his Braille display.  For him, the \simtextsc{Html} markup was of no use, so if the markup was
 removed, he could read web pages faster.
 
@@ -1916,12 +1921,12 @@ ourselves to a small subset of \LaTeX.  Figure \ref{fig:input.tex} on page \page
 shows the example input file that we want to transform into \simtextsc{Html}.  If this example file is
 typeset using \LaTeX, it is displayed as shown in Figure \ref{fig:input.pdf} on page
 \pageref{fig:input.pdf}.  The program that you are going to develop should transform the \LaTeX\ input file into
-an \simtextsc{Html} file.  For your convenience, all these files are available in the github directory 
+an \simtextsc{Html} file.  For your convenience, all these files are available in the GitHub directory 
 \\[0.2cm]
 \hspace*{1.3cm}
 \href{https://github.com/karlstroetmann/Formal-Languages/tree/master/Python/Chapter-03/05-LaTeX2HTML}{\texttt{Python/Chapter-03/05-LaTeX2HTML}}.
 \\[0.2cm]
-This directory contains also the \textsl{Jupyter} notebook 
+This directory also contains the \textsl{Jupyter} notebook 
 \href{https://github.com/karlstroetmann/Formal-Languages/blob/master/Python/Chapter-03/05-LaTeX2HTML/LaTeX2HTML-Exercise.ipynb}{\texttt{LaTeX2HTML-Exercise.ipynb}}.
 This notebook provides the complete framework of the scanner: it contains all the functions that write the
 \simtextsc{MathML}, the driver of the scanner, and the processing of those parts of the input that are not
@@ -1971,7 +1976,7 @@ expressions of the tokens that occur inside a formula and the actions that are a
     while its circumference satisfies
     $$ C = 2 \cdot \pi \cdot r.  $$   
   \end{minipage}}
-  \caption{Output produced by the \LaTeX\ file shown in Figure \ref{fig:input.tex}}
+  \caption{Output produced by the \LaTeX\ file shown in Figure \ref{fig:input.tex}.}
   \label{fig:input.pdf}
 \end{figure}
 
@@ -2179,7 +2184,9 @@ Strictly speaking, the tags \texttt{<mrow>} and \texttt{</mrow>} that occur in t
 required if the corresponding argument consists of more than a single element.  However, enclosing an argument
 in these tags is never wrong, and it is much simpler to write them unconditionally than to figure out, at the
 time the argument is started, whether more than one element will follow.  Therefore, the scanner always encloses
-the arguments of \texttt{<msup>}, \texttt{<msqrt>}, \texttt{<mfrac>}, and \texttt{<munderover>} in a row.
+those arguments that are enclosed in curly braces in \LaTeX\ in a row, i.e.~the exponent of \texttt{<msup>}, the
+argument of \texttt{<msqrt>}, the numerator and the denominator of \texttt{<mfrac>}, and the two limits of
+\texttt{<munderover>}.
 
 Now that we know what has to be produced, we can discuss how the scanner has to be organized.  The crucial
 observation is that the rules that apply inside a mathematical formula are completely different from the rules
@@ -2283,7 +2290,7 @@ from the scanner discussed at the beginning of this chapter in two respects.
       Hence, the scanner has to keep track of the position where the next token starts itself, which is done in
       line 15.
 
-      Note that this is precisely the behaviour that a scanner needs: it must not skip any characters, since
+      Note that this is precisely the behavior that a scanner needs: it must not skip any characters, since
       every character of the input belongs to some token.
 \end{enumerate}
 
@@ -2330,8 +2337,9 @@ def scan(text: str) -> None:
 For every state there is a function that processes the tokens of this state.  This function writes the
 \simtextsc{MathML} that corresponds to the given token and returns the state that the scanner has to switch to.
 For example, the function \texttt{process\_text} returns the state \texttt{FORMULA} if it has been called with
-the token \texttt{DOLLAR} or with the token \texttt{DOLLAR\_DOLLAR}, while in all other cases it returns the
-state \texttt{TEXT}.  Note that the state is nothing but a string that is passed around: there is no magic
+the token \texttt{DOLLAR} or with the token \texttt{DOLLAR\_DOLLAR}, and the state \texttt{DONE} if it has been
+called with the token that matches the string \texttt{\symbol{92}end\{document\}}, while in all other cases it
+returns the state \texttt{TEXT}.  Note that the state is nothing but a string that is passed around: there is no magic
 involved, and this is the reason why we do not need a scanner generator in order to implement scanner states.
 
 \remarkEng
@@ -2359,7 +2367,7 @@ lists the markers that are needed.
 \texttt{'FRAC\_DEN'} & \texttt{\}\{}                                 & \texttt{\}} \\
 \texttt{'SUM\_LOWER'}& \texttt{\symbol{92}sum\symbol{92}limits\_\{}  & \texttt{\}\symbol{94}\{} \\
 \texttt{'SUM\_UPPER'}& \texttt{\}\symbol{94}\{}                      & \texttt{\}} \\
-\texttt{'SUPER'}     & \texttt{i\symbol{94}\{}                       & \texttt{\}} \\
+\texttt{'SUPER'}     & \texttt{i\symbol{94}\{} or \texttt{2\symbol{94}\{}  & \texttt{\}} \\
 \hline
 \end{tabular}
 \caption{The markers that are stored on the stack.}
@@ -2396,15 +2404,15 @@ recognized as an ordinary variable.
 \eox
 
 \remarkEng
-As we have discussed in the remark on page \pageref{fig:regexp-scanner.py-1}, \textsl{Python} chooses the
+As we have discussed in the remark on page \pageref{remark:first-match}, \textsl{Python} chooses the
 \emph{first} alternative of the master pattern that matches at the current position.  Hence, the order of the
 tokens listed in Table \ref{tab:latex2html-tokens} is significant and you should keep it:
 \begin{enumerate}
 \item \texttt{VARIABLE\_HAT} has to precede \texttt{VARIABLE} and \texttt{NUMBER\_HAT} has to precede
       \texttt{NUMBER}.
-\item \texttt{CB\_HAT\_OB} has to precede \texttt{CB\_OB}, which in turn has to precede \texttt{CB}, since
-      otherwise the string \texttt{\}\symbol{94}\{} would be recognized as a single closing brace that is
-      followed by garbage.
+\item \texttt{CB\_HAT\_OB} and \texttt{CB\_OB} have to precede \texttt{CB}, since otherwise the strings
+      \texttt{\}\symbol{94}\{} and \texttt{\}\{} would be recognized as a single closing brace that is followed by
+      garbage.
 \item \texttt{DOLLAR\_DOLLAR} has to precede \texttt{DOLLAR}, since otherwise a block formula would be ended
       by the first of the two dollar symbols.
 \end{enumerate}

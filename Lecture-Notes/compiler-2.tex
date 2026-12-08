@@ -1,5 +1,5 @@
 \section{Code Generation}
-Next, we discuss the generation of code.\index{code generation}  We structure our representation by discussing the code generation for
+Next, we discuss the generation of code.\index{code generation}  We structure our presentation by discussing the code generation for
 arithmetic expressions, Boolean expressions, statements, and function definitions separately. 
 
 \subsection{Translation of Arithmetic Expressions}
@@ -235,7 +235,7 @@ $
 \\[0.2cm]
 Figure \ref{fig:Compiler.ipynb:compile:iadd} on page \pageref{fig:Compiler.ipynb:compile:iadd} shows how the
 translation of arithmetic operators is implemented.  The translation of the subtraction, the multiplication, the
-division, and the modulo operator is similar.  Note how we use the matching statement to extract the arithmetic
+division, and the modulo operator is similar.  Note how we use the \texttt{match} statement to extract the arithmetic
 operator and the dictionary \texttt{OpToCmd} to pick the correct assembler command.
 
 \begin{figure}[!ht]
@@ -263,7 +263,7 @@ def compile_expr(expr, class_name):
         ...
 \end{minted}
 \vspace*{-0.3cm}
-\caption{Translation of the addition of expressions.}
+\caption{Translation of arithmetic operators.}
 \label{fig:Compiler.ipynb:compile:iadd}
 \end{figure}
 
@@ -347,7 +347,7 @@ def compile_expr(expr, class_name):
 \pagebreak
 
       
-\item $f$ is a user defined function.  In this case, the byte code treats $f$ as a static function of the
+\item $f$ is a user-defined function.  In this case, the byte code treats $f$ as a static function of the
       class \mytt{class\_name}.  This static function can be called using the assembler command
       \mytt{invokestatic}.  In order to calculate the stack size that needs to be reserved for the evaluation
       of  $f(a_1, \cdots, a_n)$, let us assume that we have
@@ -487,7 +487,7 @@ Then the stack size needed for evaluating the equation $\textsl{lhs}\; \mytt{==}
 the expression 
 \\[0.2cm]
 \hspace*{1.3cm}
-$\max(s_1, 1 + s_2)$
+$s := \max(s_1, 1 + s_2)$
 \\[0.2cm]
 and the function \mytt{compile\_bool} can be specified as follows:
 \[
@@ -605,7 +605,7 @@ $
 \\[0.2cm]
 The translation of an expression of the form
 \[ \textsl{lhs} \;\mytt{||}\; \textsl{rhs} \]
-is similar:  Instead of using the command \mytt{iand} we have to use the command \mytt{ior} instead.
+is similar:  We have to use the command \mytt{ior} instead of the command \mytt{iand}.
 Figure \ref{fig:Compiler.ipynb:compile:iand} on page \pageref{fig:Compiler.ipynb:compile:iand} shows how the
 translation of binary logical operators is implemented.
 
@@ -708,7 +708,7 @@ Next, we show how statements are compiled.  First of all, we agree that the exec
 must not change the size of the stack:  The size of the stack before the execution of a statement must
 be the same as the size of the stack after the statement has been executed.
 Of course, during the execution of the statement the stack may well
-grow and shrink.  But once the execution of the statement has finished, the stack has to be cleaned from all
+grow and shrink.  But once the execution of the statement has finished, the stack has to be cleared of all
 intermediate values that have been put on the stack during the execution of the statement.
 
 To compile statements we define a function
@@ -770,14 +770,14 @@ def compile_stmnt(stmnt, class_name):
 
 
 
-\subsubsection{The Translation of Branching Commands}
+\subsubsection{Translation of Branching Commands}
 Next, we show how to translate a branching command of the form
-\[ \mytt{if}\; (\textsl{bool\_expr})\; \textsl{stmnt}. \]
-Obviously, we first have to translate the Boolean expression \textsl{bool\_expr}.
+\[ \mytt{if}\; (\textsl{cond})\; \textsl{stmnt}. \]
+Obviously, we first have to translate the Boolean expression \textsl{cond}.
 If we have
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_bool}(\textsl{bool\_expr}, \mytt{class\_name}) = \pair(L_1, s_1)$
+$\mytt{compile\_bool}(\textsl{cond}, \mytt{class\_name}) = \pair(L_1, s_1)$
 \\[0.2cm]
 and, furthermore, 
 \\[0.2cm]
@@ -787,24 +787,24 @@ $\mytt{compile\_stmnt}(\textsl{stmnt}, \mytt{class\_name}) = \pair(L_2, s_2)$,
 then we can define:
 \[
    \begin{array}[t]{lcccl}
-   \textsl{compile\_stmnt}\bigl(\mytt{if}\; (\textsl{expr})\;\textsl{stmnt}, \mytt{class\_name}\bigr) & = & \bigl\langle & & L_1  \\
+   \textsl{compile\_stmnt}\bigl(\mytt{if}\; (\textsl{cond})\;\textsl{stmnt}, \mytt{class\_name}\bigr) & = & \bigl\langle & & L_1  \\
    &&& + & [\;\mytt{ifeq}\;\textsl{else}\;] \\
    &&& + & L_2 \\
    &&& + & [\;\textsl{else}\mytt{:}\;], \qquad \max(s_1, s_2) \bigr\rangle        
 \end{array}
 \]
 This works because executing the list of assembler commands $L_1$ leaves either a $0$ or a $1$ on the stack.
-If \textsl{expr} is false, the top of the stack stores the number $0$.  In this case, the branching command
+If \textsl{cond} is false, the top of the stack stores the number $0$.  In this case, the branching command
 \mytt{ifeq} branches to the label \textsl{else} and the assembler commands in the list $L_2$ are not
-executed.  If \textsl{expr} is true, the top of the stack stores the number $1$.  Therefore, the branching
+executed.  If \textsl{cond} is true, the top of the stack stores the number $1$.  Therefore, the branching
 command \mytt{ifeq} does not branch and the assembler commands in the list $L_2$ are executed,
 i.e.~\textsl{stmnt} is executed.
 
 The translation of a branching command of the form
-\[ \mytt{if}\; (\textsl{bool\_expr})\; \textsl{stmnt}_1\; \mytt{else}\; \textsl{stmnt}_2 \]
+\[ \mytt{if}\; (\textsl{cond})\; \textsl{stmnt}_1\; \mytt{else}\; \textsl{stmnt}_2 \]
 is similar.  Let us assume that we have the following:
 \begin{enumerate}
-\item $\mytt{compile\_bool}(\textsl{bool\_expr}, \mytt{class\_name}) = \pair(L_1, s_1)$
+\item $\mytt{compile\_bool}(\textsl{cond}, \mytt{class\_name}) = \pair(L_1, s_1)$
 \item $\mytt{compile\_stmnt}(\textsl{stmnt}_1, \mytt{class\_name}) = \pair(L_2, s_2)$, and
 \item $\mytt{compile\_stmnt}(\textsl{stmnt}_2, \mytt{class\_name}) = \pair(L_3, s_3)$.
 \end{enumerate}
@@ -813,7 +813,7 @@ Then we define:
 
 \hspace*{0.0cm}
 $ \textsl{compile\_stmnt}\bigl(\mytt{if}\;
-     (\textsl{bool\_expr})\;\textsl{stmnt}_1\;\mytt{else}\;\textsl{stmnt}_2,
+     (\textsl{cond})\;\textsl{stmnt}_1\;\mytt{else}\;\textsl{stmnt}_2,
      \mytt{class\_name}\bigr) \; = $
 \\[0.2cm]
 \hspace*{1.3cm}
@@ -882,7 +882,7 @@ $\mytt{compile\_bool}(\textsl{cond}, \mytt{class\_name}) = \pair(L_1, s_1)$
 and
 \\[0.2cm]
 \hspace*{1.3cm}
-$\mytt{compile\_stmnt}(\textsl{stmnt}, \mytt{class\_name}) = \pair(L_2, s_2)$,
+$\mytt{compile\_stmnt}(\textsl{stmnt}, \mytt{class\_name}) = \pair(L_2, s_2)$.
 \\[0.2cm]
 Then we can define
 \\[0.2cm]
@@ -981,9 +981,9 @@ def compile_stmnt(stmnt, class_name):
 \label{fig:Compiler.ipynb:compile:return}
 \end{figure}
 
-\subsubsection{Translating a Block Statement}
+\subsubsection{Translation of a Block Statement}
 The translation of a block statement of the form
-\[ \{ \textsl{stmnt}_1\mytt{;}\; \cdots\; \textsl{stmnt}_n\mytt{;} \} \]
+\[ \{ \textsl{stmnt}_1\; \cdots\; \textsl{stmnt}_n \} \]
 proceeds by translating the statements $\textsl{stmnt}_i$ separately.  Assume that
 \\[0.2cm]
 \hspace*{1.3cm}
@@ -993,7 +993,7 @@ $\mytt{compile\_stmnt}(\textsl{stmnt}_i, \mytt{class\_name}) = \pair(L_i, s_i)$
 Then we define
 \[
   \begin{array}{l}
-     \textsl{compile\_stmnt}\bigl(\mytt{\{} \textsl{stmnt}_1\mytt{;}\; \cdots\; \textsl{stmnt}_n\mytt{;} \mytt{\}},
+     \textsl{compile\_stmnt}\bigl(\mytt{\{} \textsl{stmnt}_1\; \cdots\; \textsl{stmnt}_n \mytt{\}},
      \mytt{class\_name}\bigr) := \\[0.2cm]
      \hspace*{1.3cm} \bigl\langle L_1 + \cdots + L_n, \max(s_1, \cdots, s_n) \bigr\rangle.
   \end{array}
@@ -1232,7 +1232,7 @@ We conclude this chapter by presenting the function \mytt{compile\_program} that
 \ref{fig:Compiler.ipynb:compile_program} on page \pageref{fig:Compiler.ipynb:compile_program}. This function
 takes the name of a file as its argument.  This file is expected to contain a program written in the subset
 of the programming language \mytt{C} that has been presented in this chapter.  If the name of this file is, for example,
-\mytt{Test.c}, then the function \mytt{compile\_program} generates a file with the name \mytt{Test.jas},
+\mytt{Test.c}, then the function \mytt{compile\_program} generates a file with the name \mytt{Test.jas}
 that contains an assembler program that adheres to the syntax of \simtextsc{Pytunia}. We proceed to discuss the
 function \mytt{compile\_program} line by line. 
 
@@ -1290,7 +1290,7 @@ def compile_program(file_name):
             \hspace*{1.3cm}
             \mytt{'\symbol{126}/Formal-Languages/Python/Chapter-13/Examples'}. 
       \item The function \mytt{basename} takes a \textsl{file path}
-            and returns the name of the filename of the directory.  In the example given previously
+            and returns the name of the file without its directory.  In the example given previously
             it would return the string \mytt{'Test.c'}.
       \end{enumerate}
       The module \mytt{os} is aware of the differences in naming directories that exist in different operating
@@ -1299,7 +1299,7 @@ def compile_program(file_name):
       file extension \mytt{'.c'} in line 6.  Line 7 computes the name of the output file.  The function
       \mytt{os.path.join} combines the name of the directory and the name of the file using the separator of
       the operating system.
-\item Line 8 and 9 read the file and store its content into the string \mytt{program}.
+\item Lines 8 and 9 read the file and store its content into the string \mytt{program}.
 \item In line 10 the function \mytt{parse\_program} shown in Figure \ref{fig:Compiler.ipynb-6} converts the
       program into an abstract syntax tree that is represented as a nested tuple.
 \item If the program contains a syntax error, \mytt{parse\_program} prints an error message and returns
@@ -1313,7 +1313,7 @@ def compile_program(file_name):
       the generated program never creates an object.
 \item The \mytt{for} loop in lines 21--22 writes the generated assembler commands to the output file.
 \end{enumerate}
-Figure \ref{fig:MySum.c2} on page \pageref{fig:MySum.c2} shows an integer \mytt{C} program for computing the
+Figure \ref{fig:MySum.c2} on page \pageref{fig:MySum.c2} shows an \textsl{Integer}-\mytt{C} program for computing the
 sum $\sum\limits_{i=1}^{6^2}i$.  When we translate this program using the compiler developed in this chapter,
 we get the program that is shown in Figure \ref{fig:MySum.jas} on page \pageref{fig:MySum.jas}.
 

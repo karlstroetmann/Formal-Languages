@@ -14,11 +14,11 @@ example:  In contrast to the calculator of Section \ref{section:calculator} and 
 \ref{section:differentiator}, the language now has \blue{statements} and hence a \blue{control flow}.
 
 Figure \ref{fig:sum.sl} shows
-an example program that conforms to this grammar. This program first reads a number
+an example program that conforms to this grammar. This program first reads a number,
 which is stored in the variable \texttt{n}. Subsequently, the sum
 \\[0.2cm]
 \hspace*{1.3cm}
-$\ds s := \sum\limits_{\mbox{$\normalsize i=1$}}^{\mbox{$\normalsize n^2$}} \mbox{\Large $i$}$
+$\ds s := \sum\limits_{\mbox{$i=1$}}^{\mbox{$n^2$}} \mbox{\Large $i$}$
 \\[0.2cm]
 is computed using a \texttt{while} loop.  Finally, this sum is printed.
 
@@ -54,7 +54,7 @@ is computed using a \texttt{while} loop.  Finally, this sum is printed.
   \framebox{
   \begin{minipage}[t]{12.4cm}
   \begin{eqnarray*}
-  \textsl{program}      & \rightarrow & \;\varepsilon                                                              \\
+  \textsl{program}      & \rightarrow & \;\lambda                                                                   \\
                         & \mid        & \;\textsl{stmnt}\; \textsl{program}                                        \\[0.2cm]
   \textsl{stmnt}        & \rightarrow &   \quoted{if} \quoted{(} \textsl{bool\_expr} \quoted{)}
                                           \quoted{\{} \textsl{program} \quoted{\}}                                 \\
@@ -79,7 +79,7 @@ is computed using a \texttt{while} loop.  Finally, this sum is printed.
                         & \mid        & \;\simtextsc{Int}                                                          \\
                         & \mid        & \;\simtextsc{Id}                                                           \\
                         & \mid        & \;\simtextsc{Id} \quoted{(} \textsl{expr\_list} \quoted{)}                 \\[0.2cm]
-  \textsl{expr\_list}   & \rightarrow & \;\varepsilon                                                              \\
+  \textsl{expr\_list}   & \rightarrow & \;\lambda                                                                   \\
                         & \mid        & \;\textsl{ne\_expr\_list}                                                  \\[0.2cm]
   \textsl{ne\_expr\_list} & \rightarrow & \;\textsl{expr}                                                          \\
                         & \mid        & \;\textsl{expr} \quoted{,} \textsl{ne\_expr\_list}
@@ -92,7 +92,7 @@ is computed using a \texttt{while} loop.  Finally, this sum is printed.
 \end{figure}
 
 The statements of the language that we want to implement include \textsl{assignments}, \textsl{function calls},
-\textsl{\texttt{if} statements}, and \textsl{\texttt{while} loops}.  The language supports boolean expressions
+\textsl{\texttt{if} statements}, and \textsl{\texttt{while} loops}.  The language supports Boolean expressions
 that can be built with the help of the comparison operators
 \\[0.2cm]
 \hspace*{1.3cm}
@@ -105,7 +105,7 @@ Arithmetic expressions can use the arithmetic operators
 \\[0.2cm]
 In the base case, arithmetic expressions are built from numbers, variables, and function calls.
 Although the language supports the calling of predefined functions like \texttt{read} and \texttt{print},
-it does not support user defined functions.
+it does not support user-defined functions.
 
 In contrast to the language \texttt{C}, the body of an \texttt{if} statement or a \texttt{while} loop always
 has to be enclosed in braces, even if it consists of a single statement.  Hence, the body is a
@@ -156,8 +156,8 @@ that start with the string \squoted{program}.
 Figure \ref{fig:01-Interpreter.ipynb:grammar} on page \pageref{fig:01-Interpreter.ipynb:grammar} shows the
 transcription of the grammar of Figure \ref{fig:Pure.g} into the \simtextsc{Ebnf} dialect of
 \simtextsc{Larkita}.  Recall that there is no separate scanner specification:  Both the lexical structure and
-the syntactical structure of our language are described by the single file \texttt{sl.lark}.  Line 1 -- 26
-contain the \blue{syntactical} part of this file, while line 28 -- 37 contain its \blue{lexical} part.
+the syntactical structure of our language are described by the single file \texttt{sl.lark}.  Lines 1--26
+contain the \blue{syntactical} part of this file, while lines 28--37 contain its \blue{lexical} part.
 
 \begin{figure}[!ht]
 \centering
@@ -220,7 +220,7 @@ we only discuss those parts that are new.
       of the grammar.  Instead of transcribing the two grammar rules
       \\[0.2cm]
       \hspace*{1.3cm}
-      $\textsl{program} \rightarrow \varepsilon$
+      $\textsl{program} \rightarrow \lambda$
       \quad and \quad
       $\textsl{program} \rightarrow \textsl{stmnt}\;\textsl{program}$
       \\[0.2cm]
@@ -234,7 +234,7 @@ we only discuss those parts that are new.
       \texttt{('program', $s_1$, $\cdots$, $s_n$)}.  Note that the head of a tuple is determined by the grammar
       and not by the input:  Even a program that consists of a single statement is represented by a tuple
       with the head \squoted{program}.
-\item Line 3 -- 7 define the variable \texttt{stmnt}.  The four alternatives correspond one to one to the
+\item Lines 3--7 define the variable \texttt{stmnt}.  The four alternatives correspond one to one to the
       four alternatives of the grammar shown in Figure \ref{fig:Pure.g}.  The keywords \texttt{"if"} and
       \texttt{"while"} are written as literals, i.e.~in exactly the same way as the operator symbols.  In
       particular, we do \emph{not} have to declare tokens for them.
@@ -272,12 +272,12 @@ we only discuss those parts that are new.
       comparison operator.  Therefore, the comparison operator that has been read is the head of the
       resulting tuple, e.g.~a test of the form $\textsl{lhs}$ \texttt{==} $\textsl{rhs}$ yields the tuple
       \texttt{('==', $\textsl{lhs}$, $\textsl{rhs}$)}.
-\item Line 11 -- 17 define the variables \texttt{expr} and \texttt{product}.  These rules encode the
+\item Lines 11--17 define the variables \texttt{expr} and \texttt{product}.  These rules encode the
       \blue{precedence} of the arithmetic operators in the usual way.  Again, inner alternatives are used:
       Line 11 stands for the two alternatives \texttt{expr "+" product} and \texttt{expr "-" product}.  In
       addition to the four basic arithmetic operators, our language supports the
       \blue{modulo operator} \squoted{\%}.
-\item Line 19 -- 23 define the variable \texttt{factor}.  As the parentheses are ignored, the alternative in
+\item Lines 19--23 define the variable \texttt{factor}.  As the parentheses are ignored, the alternative in
       line 19 returns the abstract syntax tree of the expression in parentheses.  Line 22 describes a
       \blue{function call}.  The list of arguments is written as
       \\[0.2cm]
@@ -297,11 +297,11 @@ we only discuss those parts that are new.
       calculator of Section \ref{section:calculator}, we rename the token \texttt{CNAME} to the shorter name
       \texttt{ID}, and we import the token \texttt{INT} instead of the token \texttt{NUMBER}, because the
       language that we implement only supports integers.
-\item Line 33 -- 34 define the tokens \texttt{CPP\_COMMENT} and \texttt{C\_COMMENT}.  In \simtextsc{Larkita},
+\item Lines 33--34 define the tokens \texttt{CPP\_COMMENT} and \texttt{C\_COMMENT}.  In \simtextsc{Larkita},
       a \blue{regular expression} is written between two slashes, exactly as in the language
       \textsl{JavaScript}.  Our language supports two kinds of comments.
       \begin{enumerate}
-      \item Line 33 describes \blue{one line comments} that start with the character sequence
+      \item Line 33 describes \blue{single-line comments} that start with the character sequence
             ``\texttt{//}'' and extend to the end of the line.  Note that the two slashes that start the
             comment have to be escaped inside the regular expression, since an unescaped slash would
             terminate it.
@@ -324,7 +324,7 @@ we only discuss those parts that are new.
             \\[0.2cm]
             two separate comments are recognized.
       \end{enumerate}
-\item Line 37 instructs the scanner to discard white space and both kinds of comments.  The terminals that
+\item Line 37 instructs the scanner to discard whitespace and both kinds of comments.  The terminals that
       are to be ignored are listed after \texttt{\%ignore}, separated by commas.
 \end{enumerate}
 The notebook creates the LR(1) parser with the command
@@ -369,7 +369,7 @@ is parsed into the nested tuple
 \\
 \hspace*{1.3cm}
 \texttt{('+', ('INT', '2'), ('INT', '3')), ('ID', 'y'))))}.
-\hspace*{\fill} $\diamond$
+\eox
 
 \remarkEng
 The treatment of the keywords ``\texttt{if}'' and ``\texttt{while}'' deserves a closer look.  Both of these
@@ -383,7 +383,7 @@ recognized as an identifier.  \eox
 
 \remarkEng
 The library \texttt{common} already provides the definitions \texttt{C\_COMMENT} and \texttt{CPP\_COMMENT}.
-Hence, we could drop line 33 -- 34 of Figure \ref{fig:01-Interpreter.ipynb:grammar} and import these
+Hence, we could drop lines 33--34 of Figure \ref{fig:01-Interpreter.ipynb:grammar} and import these
 terminals in line 29 instead.  We have written these tokens ourselves in order to show how a
 regular expression is specified in \simtextsc{Larkita}.  \eox
 \vspace*{0.2cm}
@@ -418,7 +418,7 @@ file containing a program in our simple programming language as its argument.
 \noindent
 The function \texttt{main} performs the steps that are by now familiar.
 \begin{enumerate}
-\item Line 2 -- 3 read the program into the string \texttt{program}.
+\item Lines 2--3 read the program into the string \texttt{program}.
 \item Line 4 parses this string.  The result is the abstract syntax tree of the program, which is represented
       as a nested tuple.
 \item Line 5 displays this abstract syntax tree graphically.  The function \texttt{tuple2dot} is defined in
@@ -432,7 +432,7 @@ The function \texttt{main} performs the steps that are by now familiar.
       The notebook also provides the function \texttt{parse}, which reads and parses a program and displays
       both the program text and the resulting nested tuple.  This function is handy if we want to inspect an
       abstract syntax tree without executing the corresponding program.
-\item Line 6 -- 7 execute the abstract syntax tree.  In order to do so, the function \texttt{execute} needs
+\item Lines 6--7 execute the abstract syntax tree.  In order to do so, the function \texttt{execute} needs
       to know the values of all variables.  These are stored in the dictionary \texttt{Values}, which
       initially is empty.  Every time a variable is assigned, the variable and the corresponding value are
       stored in this dictionary.
@@ -552,12 +552,12 @@ def evaluate_bool(expr: NestedTuple, Values: dict[str, Number]) -> bool:
             assert False, f'{expr} unexpected'
 \end{minted}
 \vspace*{-0.3cm}
-\caption{The evaluation of boolean expressions.}
+\caption{The evaluation of Boolean expressions.}
 \label{fig:Interpreter.ipynb:evaluate_bool}
 \end{figure}
 
 Figure \ref{fig:Interpreter.ipynb:evaluate_bool} shows the implementation of the function \texttt{evaluate\_bool}.
-This function receives a boolean expression and a dictionary storing the current values of the variables as input.
+This function receives a Boolean expression and a dictionary storing the current values of the variables as input.
 \begin{enumerate}[(a)]
 \item If the expression to be evaluated is a Boolean expression of the form
       \\[0.2cm]
@@ -659,7 +659,7 @@ the values of our variables.
 \FloatBarrier
 
 \noindent
-The Jupyter notebook \texttt{01-Interpreter}, which is available at
+The \textsl{Jupyter} notebook \texttt{01-Interpreter}, which is available at
 \\[0.2cm]
 \hspace*{1.3cm}
 \href{https://github.com/karlstroetmann/Formal-Languages/blob/master/Python/Chapter-08/01-Interpreter.ipynb}{Python/Chapter-08/01-Interpreter.ipynb}
@@ -678,16 +678,16 @@ implements the interpreter that has been discussed in this chapter.
       \item A function should only have access to its parameters and those variables that
             are defined locally inside the function.  
       \item A function should always return a value using a \texttt{return} statement.
-            In order to facilitate that a function can contain multiple \texttt{return}
-            statements and that a \texttt{return} statement can occur
+            In order to allow a function to contain multiple \texttt{return}
+            statements and a \texttt{return} statement to occur
             anywhere in the function, use an \blue{exception} to communicate the
             return value and to transfer the control flow out of the function.
       \end{itemize}
 \end{enumerate}
 Figure \ref{fig:factorial.sl} on page \pageref{fig:factorial.sl} shows a simple program
-that implements a function to compute the factorial function.  Your interpreter should be able to execute this
+that defines a function computing the factorial.  Your interpreter should be able to execute this
 program.
-Use the Jupyter notebook \texttt{Interpreter-Frame}, which is available at
+Use the \textsl{Jupyter} notebook \texttt{Interpreter-Frame}, which is available at
 \\[0.2cm]
 \hspace*{1.3cm}
 \href{https://github.com/karlstroetmann/Formal-Languages/blob/master/Python/Chapter-08/Interpreter-Frame.ipynb}{Python/Chapter-08/Interpreter-Frame.ipynb}
@@ -699,7 +699,7 @@ Both the \texttt{for} loop and the logical operators can be added by extending t
 \ref{fig:01-Interpreter.ipynb:grammar} and by adding the corresponding cases to the functions
 \texttt{execute} and \texttt{evaluate\_bool}.  Make sure that the heads of the tuples that are built for the
 new alternatives are the ones that your interpreter expects.  If necessary, give the new alternatives
-aliases.  For the logical operators, introduce the syntactical variables \texttt{disjunction},
+aliases.  For the logical operators, introduce the syntactic variables \texttt{disjunction},
 \texttt{conjunction}, and \texttt{negation} in order to encode the precedences.  As for \texttt{if} statements and
 \texttt{while} loops, the bodies of \texttt{for} loops and of functions have to be enclosed in braces.
 \eox
@@ -736,7 +736,7 @@ aliases.  For the logical operators, introduce the syntactical variables \texttt
 \item How can a grammar rule of the form
       \\[0.2cm]
       \hspace*{1.3cm}
-      $\textsl{v} \rightarrow \varepsilon \;\mid\; \textsl{w}\; \textsl{v}$
+      $\textsl{v} \rightarrow \lambda \;\mid\; \textsl{w}\; \textsl{v}$
       \\[0.2cm]
       be expressed more concisely in the \simtextsc{Ebnf} dialect of \simtextsc{Larkita}, and what does the
       resulting abstract syntax tree look like?
@@ -748,7 +748,7 @@ aliases.  For the logical operators, introduce the syntactical variables \texttt
 \item Why do we have to use the \emph{non-greedy} version of the Kleene operator when specifying multiline
       comments?
 \item Are you able to extend the interpreter that has been discussed in this chapter?
-\item Assume that we develop an interpreter that supports user defined functions.
+\item Assume that we develop an interpreter that supports user-defined functions.
       How can we accommodate the fact that a \texttt{return} statement can occur anywhere in a function?
 \end{enumerate}
 
