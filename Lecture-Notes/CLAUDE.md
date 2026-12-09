@@ -35,6 +35,12 @@ pdflatex -shell-escape formal-languages.tex
   defines `\printversion` and reads `formal-languages.tex`, where `\ifprintversion` selects the settings that
   differ.  The print version reads the chapters with `\input` instead of `\include`, so that it does not
   overwrite the chapter aux files of the online version.
+- The print version has an inner margin of 2.5cm and an outer margin of 1.5cm, since KDP needs 0.625in of
+  empty paper at the gutter and the line numbers of some listings stand 0.65cm left of the text block.
+- The hardcover version for KDP (`formal-languages-hardcover.tex`, built like the print version) is the print
+  version on 8.25in x 11in, since KDP prints no hardcovers in A4, with the hardcover's ISBN.  The text block
+  keeps its size, so its pages break exactly as in the print version; only the top and bottom margins shrink.
+  `\ifhardcoverversion` selects its settings.
 - KDP asks for images of 300 dpi.  Before building the print version, run `python Abbildungen/print-images.py`
   in this directory:  it writes 300 dpi copies of the raster images to `print/` (not tracked), and the print
   version's `\includegraphics` takes a copy from there if it exists.  Run it again after adding or changing an

@@ -7,8 +7,16 @@
 % That file defines \printversion and then reads this file, so the print
 % version has its own PDF, index, and aux file.  \ifprintversion selects the
 % settings that differ between the two versions.
+%
+% The hardcover version for KDP is the print version on a different page size:
+%   pdflatex -shell-escape formal-languages-hardcover.tex
+%   bibtex formal-languages-hardcover
+% That file defines \printversion and \hardcoverversion; \ifhardcoverversion
+% selects the settings in which it differs from the print version.
 \newif\ifprintversion
 \ifdefined\printversion \printversiontrue \fi
+\newif\ifhardcoverversion
+\ifdefined\hardcoverversion \hardcoverversiontrue \fi
 
 % The print version is two-sided: chapters start on a right-hand page.
 \ifprintversion
@@ -37,6 +45,14 @@
 % with xleftmargin = 0cm stand up to 0.65cm left of the text block.
 \ifprintversion
   \geometry{hmarginratio=5:3}
+\fi
+% KDP prints no hardcovers in A4.  The hardcover version has the page size
+% 8.25in x 11in, which is as wide as A4 but 1.76cm shorter.  The text block
+% keeps its size, so the pages break as in the print version; the top and
+% bottom margins, the head, and the foot shrink instead.
+\ifhardcoverversion
+  \geometry{paperwidth=8.25in, paperheight=11in,
+            top=57pt, headsep=16pt, footskip=25pt}
 \fi
 % Pages end after their last line instead of being stretched to the full
 % height.  This is the default of the online version, while the option
@@ -404,7 +420,7 @@ The text and the figures of this book are licensed under
   \\[0.4cm]
   First edition 2026
   \\[0.1cm]
-  ISBN 9798150345577
+  ISBN \ifhardcoverversion 9798150358027\else 9798150345577\fi
   \clearpage
 \fi
 \include{preface}
