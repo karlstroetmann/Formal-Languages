@@ -41,15 +41,17 @@ pdflatex -shell-escape formal-languages.tex
   version on 8.25in x 11in, since KDP prints no hardcovers in A4, with the hardcover's ISBN.  The text block
   keeps its size, so its pages break exactly as in the print version; only the top and bottom margins shrink.
   `\ifhardcoverversion` selects its settings.
-- The Kindle e-book (no ISBN needed) is the EPUB built by `./make-epub.sh` (in `fl`, about 75 seconds):
-  tex4ebook converts `formal-languages-ebook.tex` with formulas as MathML, in a copy of this directory in
-  `$TMPDIR/formal-languages-epub`, since it writes about 60 files of its own; only
-  `formal-languages-ebook.epub` is copied back.  `formal-languages-ebook.cfg` holds the LaTeX settings
-  for tex4ht, `formal-languages-ebook.mk4` the build steps and the repairs of tex4ht's output (each one
-  explained there).  Check the result with `epubcheck formal-languages-ebook.epub` (0 errors) and Kindle
-  Previewer (`KindlePreviewer4CLI formal-languages-ebook.epub --convert --output DIR`, about 10 minutes;
-  `DIR/Summary_Log.csv` must show 0 errors).  `formal-languages-ebook.tex` alone (pdflatex) gives a PDF
-  of the e-book with the margins of the online version and no ISBN.
+- The Kindle e-book (no ISBN needed) is the EPUB built by `epub/make-epub.sh` (in `fl`, about 75 seconds),
+  which writes `epub/formal-languages-ebook.epub`.  All files of the e-book are in `epub/`:  tex4ebook
+  converts `formal-languages-ebook.tex` with formulas as MathML; `formal-languages-ebook.cfg` holds the LaTeX
+  settings for tex4ht, `formal-languages-ebook.mk4` the build steps and the repairs of tex4ht's output (each
+  one explained there).  The script builds in a copy of the notes in `$TMPDIR/formal-languages-epub`, since
+  tex4ebook writes about 60 files of its own, and copies the three files next to the chapters there.  Check
+  the result with `epubcheck epub/formal-languages-ebook.epub` (0 errors) and Kindle Previewer
+  (`KindlePreviewer4CLI formal-languages-ebook.epub --convert --output DIR`, about 10 minutes;
+  `DIR/Summary_Log.csv` must show 0 errors and Enhanced Typesetting "Supported").  As a PDF, the e-book
+  (margins of the online version, no ISBN) is built in this directory with
+  `pdflatex -shell-escape epub/formal-languages-ebook.tex` and `bibtex formal-languages-ebook`.
 - Things that break the EPUB but not the PDF:  a sub- or superscript without braces around a command
   (`L_\mathbb{N}`, write `L_{\mathbb{N}}`); a formula `\( {}_G \)` (write `${}_G$`); a `\label` after a
   listing with line numbers, which needs `\phantomsection` before it.  In the EPUB, "Figure~\ref{x} on

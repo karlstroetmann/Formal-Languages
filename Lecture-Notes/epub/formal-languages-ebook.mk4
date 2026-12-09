@@ -1,5 +1,6 @@
 -- Build file of tex4ebook for the EPUB version of the e-book (formal-languages-ebook.tex).
--- tex4ebook reads it automatically, since its name agrees with the name of the document.
+-- tex4ebook reads it automatically, since its name agrees with the name of the document;
+-- make-epub.sh copies both into the directory of the chapters.
 
 -- tex4ht reads the size of a PDF, PNG, or JPEG figure from an .xbb file next to it, which
 -- extractbb writes.  Without it, a PDF figure stops the build and a raster image gets a
@@ -7,14 +8,14 @@
 os.execute([[for f in Abbildungen/*.pdf Abbildungen/*.png Abbildungen/*.jpg; do extractbb "$f"; done]])
 
 -- E-readers show no PDF images.  The PDF figures are converted to PNG copies in
--- epub/Abbildungen/ with 200 dpi at their natural size, which formal-languages-ebook.cfg puts
+-- png/Abbildungen/ with 200 dpi at their natural size, which formal-languages-ebook.cfg puts
 -- into the EPUB.  A copy is only made again if the figure is newer.
 os.execute([[
-mkdir -p epub/Abbildungen
+mkdir -p png/Abbildungen
 for f in Abbildungen/*.pdf; do
   n=$(basename "$f" .pdf)
   case "$n" in *-eps-converted-to) continue;; esac
-  [ "epub/Abbildungen/$n.png" -nt "$f" ] || pdftoppm -r 200 -png -singlefile "$f" "epub/Abbildungen/$n"
+  [ "png/Abbildungen/$n.png" -nt "$f" ] || pdftoppm -r 200 -png -singlefile "$f" "png/Abbildungen/$n"
 done
 ]])
 
