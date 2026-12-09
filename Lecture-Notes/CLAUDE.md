@@ -41,6 +41,19 @@ pdflatex -shell-escape formal-languages.tex
   version on 8.25in x 11in, since KDP prints no hardcovers in A4, with the hardcover's ISBN.  The text block
   keeps its size, so its pages break exactly as in the print version; only the top and bottom margins shrink.
   `\ifhardcoverversion` selects its settings.
+- The Kindle e-book (no ISBN needed) is the EPUB built by `./make-epub.sh` (in `fl`, about 75 seconds):
+  tex4ebook converts `formal-languages-ebook.tex` with formulas as MathML, in a copy of this directory in
+  `$TMPDIR/formal-languages-epub`, since it writes about 60 files of its own; only
+  `formal-languages-ebook.epub` is copied back.  `formal-languages-ebook.cfg` holds the LaTeX settings
+  for tex4ht, `formal-languages-ebook.mk4` the build steps and the repairs of tex4ht's output (each one
+  explained there).  Check the result with `epubcheck formal-languages-ebook.epub` (0 errors) and Kindle
+  Previewer (`KindlePreviewer4CLI formal-languages-ebook.epub --convert --output DIR`, about 10 minutes;
+  `DIR/Summary_Log.csv` must show 0 errors).  `formal-languages-ebook.tex` alone (pdflatex) gives a PDF
+  of the e-book with the margins of the online version and no ISBN.
+- Things that break the EPUB but not the PDF:  a sub- or superscript without braces around a command
+  (`L_\mathbb{N}`, write `L_{\mathbb{N}}`); a formula `\( {}_G \)` (write `${}_G$`); a `\label` after a
+  listing with line numbers, which needs `\phantomsection` before it.  In the EPUB, "Figure~\ref{x} on
+  page \pageref{x}" loses "on page ...", and any other "on page \pageref{x}" becomes "in Section ...".
 - KDP asks for images of 300 dpi.  Before building the print version, run `python Abbildungen/print-images.py`
   in this directory:  it writes 300 dpi copies of the raster images to `print/` (not tracked), and the print
   version's `\includegraphics` takes a copy from there if it exists.  Run it again after adding or changing an

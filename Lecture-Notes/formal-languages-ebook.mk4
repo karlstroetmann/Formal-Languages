@@ -1,0 +1,179 @@
+-- Build file of tex4ebook for the EPUB version of the e-book (formal-languages-ebook.tex).
+-- tex4ebook reads it automatically, since its name agrees with the name of the document.
+
+-- tex4ht reads the size of a PDF, PNG, or JPEG figure from an .xbb file next to it, which
+-- extractbb writes.  Without it, a PDF figure stops the build and a raster image gets a
+-- wrong size.
+os.execute([[for f in Abbildungen/*.pdf Abbildungen/*.png Abbildungen/*.jpg; do extractbb "$f"; done]])
+
+-- E-readers show no PDF images.  The PDF figures are converted to PNG copies in
+-- epub/Abbildungen/ with 200 dpi at their natural size, which formal-languages-ebook.cfg puts
+-- into the EPUB.  A copy is only made again if the figure is newer.
+os.execute([[
+mkdir -p epub/Abbildungen
+for f in Abbildungen/*.pdf; do
+  n=$(basename "$f" .pdf)
+  case "$n" in *-eps-converted-to) continue;; esac
+  [ "epub/Abbildungen/$n.png" -nt "$f" ] || pdftoppm -r 200 -png -singlefile "$f" "epub/Abbildungen/$n"
+done
+]])
+
+-- The drawings of the picture environments (chapter 12) become PNG images (see
+-- formal-languages-ebook.cfg), rendered with 192 dpi, twice the resolution of a screen
+-- pixel.  Their background is the color sepia of the boxes around them, so that their black
+-- lines stay visible in Kindle's dark mode.
+Make:image("png$", "dvipng -bg 'rgb 0.95 0.95 0.9' -T tight -D 192 -o ${output} -pp ${page} ${source}")
+
+-- Repairs of tex4ht's output that the EPUB validator (epubcheck) or Kindle ask for:
+-- * The images of the picture environments get a garbled alt text ("PICT" followed by a
+--   \special), which is replaced by an empty one.  They get the width in percent of the
+--   text that they have in the PDF, whose text is 17cm (483.69pt) wide.
+-- * HTML5 has no attribute "rules" for tables.
+-- * make4ht's filter mathmlfixes gives an array without horizontal rules the invalid
+--   MathML attribute rowlines="".
+-- * Only <mo> may have the MathML attribute "stretchy", which the filter joincharacters
+--   leaves on the <mtext> that it makes of several <mo> (\mathtt{//}).
+-- * The frame of a minipage (\framebox) is an inline <span> around a <div>.
+-- * Kindle rejects links inside formulas, which tex4ht makes of a \ref in an \mbox
+--   (chapter 5); the number stays as text.
+-- * The rows of the longtable of the list of notation repeat their ids; only the first
+--   element with an id keeps it.
+-- * tex4ht writes the footnotes after the paragraph that follows them, which may be
+--   the first item of a list; they are moved to the end of the chapter.  Kindle shows
+--   them as pop-ups anyway.
+-- The filters mathmlfixes and joincharacters of make4ht run after this one (extension
+-- common_domfilters).  They are run here first, too, so that this filter sees their output;
+-- the second time, they leave the repaired attributes alone.
+-- The filter also rewrites the page references, which formal-languages-ebook.cfg marks as
+-- <span class="pageref" data-section="...">: after a reference such as "Figure 10.4", the
+-- words "on page" and the page number are dropped; otherwise "on page 52" becomes "in
+-- Section 3.4", linked to the place of the label.
+local domfilter = require "make4ht-domfilter"
+local function png_width(filename)
+  local f = io.open(filename, "rb")
+  if not f then return nil end
+  local header = f:read(24)
+  f:close()
+  if not header or #header < 24 then return nil end
+  local b1, b2, b3, b4 = header:byte(17, 20)
+  return ((b1 * 256 + b2) * 256 + b3) * 256 + b4
+end
+local nbsp = "\194\160"
+-- The text before a page reference and the node before this text.  In footnotes, tex4ht
+-- puts the text into a <span> for the smaller font.
+local function text_before(span)
+  local prev = span:get_sibling_node(-1)
+  if prev and prev:is_element() and prev:get_element_name() == "span" then
+    local children = prev:get_children()
+    local last = children[#children]
+    if last and last:is_text() then
+      return last, (#children == 1) and prev:get_sibling_node(-1) or last:get_sibling_node(-1)
+    end
+  elseif prev and prev:is_text() then
+    return prev, prev:get_sibling_node(-1)
+  end
+end
+local function rewrite_pageref(span)
+  local link = span:query_selector("a")[1]
+  local prev, ref = text_before(span)
+  local section = span:get_attribute("data-section") or ""
+  if link and prev then
+    local before = prev._text:gsub(nbsp, " "):match("^(.-)%s*on%s+page%s*$")
+    if before then
+      if before:match("^%s*$") and ref and ref:is_element() and ref:get_element_name() == "a" then
+        prev._text = ""
+        span:remove_node()
+        return
+      elseif section ~= "" then
+        prev._text = before .. " in "
+        link._children = {}
+        link:add_child_node(link:create_text_node("Section" .. nbsp .. section))
+        link._parent = span:get_parent()
+        span:replace_node(link)
+        return
+      end
+    end
+  end
+  print("Page reference not rewritten: " .. span:get_text())
+  if link then link._parent = span:get_parent(); span:replace_node(link) else span:remove_node() end
+end
+local repair = domfilter {
+  "joincharacters", "mathmlfixes",
+  function(dom)
+    for _, img in ipairs(dom:query_selector("img")) do
+      if (img:get_attribute("alt") or ""):match("^PICT") then img:set_attribute("alt", "") end
+      local src = img:get_attribute("src") or ""
+      local px = src:match("^formal%-languages%-ebook%d+x%.png$") and png_width(src)
+      if px then
+        local percent = math.min(100, px / 192 * 72.27 / 483.69 * 100)
+        img:set_attribute("style", string.format("width:%d%%;", math.floor(percent + 0.5)))
+      end
+    end
+    for _, table in ipairs(dom:query_selector("table")) do
+      table:set_attribute("rules", nil)
+    end
+    for _, span in ipairs(dom:query_selector("span.fbox")) do
+      if #span:query_selector("div") > 0 then span._name = "div" end
+    end
+    for _, span in ipairs(dom:query_selector("span.pageref")) do
+      rewrite_pageref(span)
+    end
+    local body = dom:query_selector("body")[1]
+    for _, section in ipairs(dom:query_selector("section.footnotes")) do
+      section:remove_node()
+      body:add_child_node(section)
+    end
+    local seen = {}
+    dom:traverse_elements(function(el)
+      local name = el:get_element_name()
+      if name == "mtable" and el:get_attribute("rowlines") == "" then
+        el:set_attribute("rowlines", "none")
+      end
+      if name ~= "mo" and el:get_attribute("stretchy") then
+        el:set_attribute("stretchy", nil)
+      end
+      if el:get_attribute("xlink:href") then
+        for _, attr in ipairs {"xlink:href", "xlink:type", "xmlns:xlink"} do
+          el:set_attribute(attr, nil)
+        end
+      end
+      local id = el:get_attribute("id")
+      if id then
+        if seen[id] then el:set_attribute("id", nil) else seen[id] = true end
+      end
+    end)
+    return dom
+  end
+}
+Make:match("html$", repair)
+
+-- Kindle's dark mode shows the text of the listings that has no color of its own in white,
+-- so the light background of the listings (minted's bgcolor) is removed.  The boxes around
+-- the drawings of chapter 12 keep theirs, which makes their black lines visible.  Kindle
+-- ignores lengths in ch (the width of a digit), which are converted to em.
+Make:match("css$", function(filename)
+  local f = io.open(filename)
+  local css = f:read("*all")
+  f:close()
+  css = css:gsub("pre#fancyvrb%d+{ *background%-color:[^}]*} *\n?", "")
+  css = css:gsub("(%d*%.?%d+)ch([^%w])", function(n, after)
+    return string.format("%gem", tonumber(n) / 2) .. after
+  end)
+  f = io.open(filename, "w")
+  f:write(css)
+  f:close()
+end)
+
+-- The bibliography is made after the first LaTeX run.  tex4ht writes the index entries
+-- together with the places of their links, so the index is sorted by make4ht's makeindex
+-- command instead of the one of imakeidx.  In a build from scratch, the names of the link
+-- targets still change in the second run, and the table of contents only lists the index
+-- if it existed in the run before.  Hence the index is made twice:  for the table of
+-- contents after the second run, and with the final link targets before the last run.
+Make:htlatex {}
+Make:bibtex {}
+Make:htlatex {}
+Make:makeindex {}
+Make:htlatex {}
+Make:makeindex {}
+Make:htlatex {}

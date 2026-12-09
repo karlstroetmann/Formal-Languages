@@ -13,13 +13,25 @@
 %   bibtex formal-languages-hardcover
 % That file defines \printversion and \hardcoverversion; \ifhardcoverversion
 % selects the settings in which it differs from the print version.
+%
+% The e-book version for KDP is the print version for reading on a screen:
+%   pdflatex -shell-escape formal-languages-ebook.tex
+%   bibtex formal-languages-ebook
+% That file defines \printversion and \ebookversion.  The settings that only
+% make sense on paper (two-sided layout, wide gutter, 300 dpi images) are
+% selected by \ifpaperversion, which is true for the print and the hardcover
+% version, but not for the e-book.
 \newif\ifprintversion
 \ifdefined\printversion \printversiontrue \fi
 \newif\ifhardcoverversion
 \ifdefined\hardcoverversion \hardcoverversiontrue \fi
+\newif\ifebookversion
+\ifdefined\ebookversion \ebookversiontrue \fi
+\newif\ifpaperversion
+\ifprintversion \ifebookversion\else \paperversiontrue \fi \fi
 
-% The print version is two-sided: chapters start on a right-hand page.
-\ifprintversion
+% The versions on paper are two-sided: chapters start on a right-hand page.
+\ifpaperversion
   \PassOptionsToClass{twoside,openright}{report}
 \fi
 \documentclass[11pt,a4paper,fleqn]{report}
@@ -43,7 +55,7 @@
 % of 1.5cm.  KDP requires at least 0.625in (1.59cm) of empty paper at the gutter
 % of a book with more than 300 pages, and the line numbers of the listings
 % with xleftmargin = 0cm stand up to 0.65cm left of the text block.
-\ifprintversion
+\ifpaperversion
   \geometry{hmarginratio=5:3}
 \fi
 % KDP prints no hardcovers in A4.  The hardcover version has the page size
@@ -64,8 +76,14 @@
 % Fonts
 %======================================================================
 \usepackage[T1]{fontenc}
-\usepackage[sfdefault]{atkinson}  % Atkinson Hyperlegible as the main font
-\DeclareMathAlphabet{\mathtt}{T1}{atkinsnmono-TLF}{m}{n}  % \mathtt in the font of \texttt
+% The EPUB version (tex4ht defines \HCode) keeps the standard fonts:  tex4ht only
+% knows which characters a font contains if it has a table (.htf file) for it, and
+% there is none for Atkinson Hyperlegible.  For the fonts of Latin Modern, it writes
+% no proper MathML.  The e-reader shows the text in its own font anyway.
+\ifdefined\HCode\else
+  \usepackage[sfdefault]{atkinson}  % Atkinson Hyperlegible as the main font
+  \DeclareMathAlphabet{\mathtt}{T1}{atkinsnmono-TLF}{m}{n}  % \mathtt in the font of \texttt
+\fi
 \usepackage{microtype}            % also provides \textls (letter spacing)
 \usepackage[official]{eurosym}    % \euro
 \usepackage{skull}                % \skull, the dead state of a DFA
@@ -140,9 +158,10 @@
 % Graphics, colors, boxes, and floats
 %======================================================================
 \usepackage{graphicx}
-% The print version takes the 300 dpi copies of the raster images that
-% Abbildungen/print-images.py writes to print/, if they exist.
-\ifprintversion
+% The versions on paper take the 300 dpi copies of the raster images that
+% Abbildungen/print-images.py writes to print/, if they exist.  The e-book
+% keeps the smaller images of the online version.
+\ifpaperversion
   \NewCommandCopy{\originalincludegraphics}{\includegraphics}
   \RenewDocumentCommand{\includegraphics}{s O{} m}{%
     \IfFileExists{print/#3}%
@@ -187,10 +206,11 @@
 \fi
 \pagestyle{fancy}
 \fancyfoot[C]{\pagefooter}
-\ifprintversion
+\ifpaperversion
   % Mirrored running heads: the chapter on left pages, the section on right
   % pages, both at the outer edge.  The pages that \cleardoublepage inserts
-  % before a chapter stay empty (package emptypage).
+  % before a chapter stay empty (package emptypage).  The e-book is one-sided
+  % and has the running heads of the online version.
   \fancyhead{}
   \fancyhead[LE]{\leftmark}
   \fancyhead[RO]{\rightmark}
@@ -228,7 +248,11 @@
 \apptocmd{\thebibliography}{\addcontentsline{toc}{chapter}{\bibname}}{}{}
 
 \usepackage{hyperref}
-\usepackage[all]{hypcap}  % links point to the top of a figure, not to its caption
+% Links point to the top of a figure, not to its caption.  tex4ht, which
+% converts the e-book to EPUB (it defines \HCode), does not support hypcap.
+\ifdefined\HCode\else
+  \usepackage[all]{hypcap}
+\fi
 \hypersetup{
   colorlinks = true,
   linkcolor  = blue,
@@ -316,8 +340,9 @@
 \def\pair(#1,#2){\langle #1, #2 \rangle}   % usage: \pair(a,b)
 
 % --- Entries of shift-reduce parse tables ---
-\newcommand{\shft}[1]{$\pair(\textsl{shft},s_{#1})$}
-\newcommand{\rdc}[1]{$\pair(\textsl{rdc},r_{#1})$}
+% \sb instead of _:  tex4ht does not recognize the _ of macros defined in the preamble.
+\newcommand{\shft}[1]{$\pair(\textsl{shft},s\sb{#1})$}
+\newcommand{\rdc}[1]{$\pair(\textsl{rdc},r\sb{#1})$}
 \newcommand{\accept}{\textsl{accept}}
 
 % --- Miscellaneous ---
@@ -325,7 +350,17 @@
 
 % --- Entries of the list of notation ---
 % They are read after the macros, since glossaries expands an entry when it is defined.
-\input{notation}
+% tex4ht only recognizes the subscripts and superscripts of text that is read after
+% \begin{document}, where it gives _ and ^ the category "other".  For the EPUB
+% version, the entries are therefore read with these categories, too.  No group is
+% used, since glossaries makes some of its definitions locally.
+\ifdefined\HCode
+  \catcode`\_=12 \catcode`\^=12
+  \input{notation}
+  \catcode`\_=8 \catcode`\^=7
+\else
+  \input{notation}
+\fi
 
 %======================================================================
 % Title
@@ -419,8 +454,11 @@ The text and the figures of this book are licensed under
   \href{mailto:karl.stroetmann@dhbw.de}{karl.stroetmann@dhbw.de}.
   \\[0.4cm]
   First edition 2026
-  \\[0.1cm]
-  ISBN \ifhardcoverversion 9798150358027\else 9798150345577\fi
+  % The e-book needs no ISBN:  KDP identifies it by its ASIN.
+  \ifebookversion\else
+    \\[0.1cm]
+    ISBN \ifhardcoverversion 9798150358027\else 9798150345577\fi
+  \fi
   \clearpage
 \fi
 \include{preface}
