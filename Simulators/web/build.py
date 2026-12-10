@@ -89,6 +89,9 @@ SIMULATORS = [
               'subexpressions.'),
     Simulator('DFA2RegExp', 'DFA2RegExp', 'dfa2regexp', '4.5', 'From a DFA to a Regular Expression',
               'shows step by step how a DFA is converted into a regular expression.'),
+    Simulator('Arden', 'Arden', 'arden', '4.5', "From a DFA to a Regular Expression with Arden's Lemma",
+              "shows step by step how a DFA is converted into a regular expression by solving a system of "
+              "equations with Arden's lemma."),
     Simulator('MinimizeDFA', 'MinimizeDFA', 'minimizedfa', '4.7', 'Minimizing a DFA',
               'shows step by step how a DFA is minimized: the reachable states, the table of the separable '
               'pairs of states, and the equivalence classes.'),
