@@ -198,7 +198,7 @@ undefined value $\Omega$, i.e.~we have
 \hspace*{1.3cm}
 $\delta(q, c) \not= \Omega$ \quad for all $q \in Q$ and $c \in \Sigma$.
 
-\begin{Proposition}
+\begin{Proposition} \label{proposition:complete}
   For every \simtextsc{Dfa} $F$ there exists a complete \simtextsc{Dfa}  $\widehat{F}$ that accepts
   the same language as the \simtextsc{Dfa}  $F$, i.e.~we have:
   \\[0.2cm]
@@ -2010,8 +2010,10 @@ of the \simtextsc{Dfa} gets an unknown language, and the transitions of the \sim
 equations for these unknowns.  We solve this system much like a system of linear equations, i.e.~we eliminate one
 unknown at a time.  In order to solve a single equation, we use \blue{Arden's lemma}\index{Arden's lemma}.
 
-Throughout this section, $F = \langle Q, \Sigma, \delta, q_0, A \rangle$ is a \simtextsc{Dfa}.  This \simtextsc{Dfa}
-need not be complete.
+Throughout this section, we assume that $F = \langle Q, \Sigma, \delta, q_0, A \rangle$ is a complete
+\simtextsc{Dfa}, i.e.~$\delta(p, c)$ is defined for all states $p \in Q$ and all characters $c \in \Sigma$.  According to
+Proposition \ref{proposition:complete}, this is no restriction, since every \simtextsc{Dfa} can be completed by adding a
+dead state.
 
 \subsection{The Equations of a DFA}
 For every state $p \in Q$ we define the language
@@ -2028,7 +2030,7 @@ According to the definition of $\delta^*$, a string $s$ is an element of $L_p$ i
 cases holds:
 \begin{enumerate}[(a)]
 \item $s = \lambda$ and $p \in A$, or
-\item $s = c\,t$ where $c \in \Sigma$, $\delta(p, c) \not= \Omega$, and $t \in L_{\delta(p,c)}$.
+\item $s = c\,t$ where $c \in \Sigma$ and $t \in L_{\delta(p,c)}$.
 \end{enumerate}
 In order to write this observation as an equation, we use regular expressions as abbreviations for languages:  In the
 equations of this section, a regular expression $r$ stands for the language $L(r)$, the operator ``$+$'' denotes the
@@ -2042,7 +2044,7 @@ Now we introduce an unknown $X_p$ for every state $p \in Q$.  The observation ma
 every state:
 \\[0.2cm]
 \hspace*{1.3cm}
-$\displaystyle X_p = \sum\limits_{c \in \Sigma,\; \delta(p,c) \not= \Omega} c \cdot X_{\delta(p,c)} \;+\; E_p
+$\displaystyle X_p = \sum\limits_{c \in \Sigma} c \cdot X_{\delta(p,c)} \;+\; E_p
  \quad \mbox{where} \quad
  E_p := \left\{
  \begin{array}{ll}
@@ -2283,7 +2285,8 @@ known as \blue{state elimination}\index{state elimination}. \eox
 
 \exerciseEng \label{exercise:arden}
 Use Arden's lemma to compute a regular expression for the \simtextsc{Dfa} shown in Figure \ref{fig:exercise-13.eps} on
-page \pageref{fig:exercise-13.eps}.  Compare the amount of work with the method of the previous section.
+page \pageref{fig:exercise-13.eps}.  Since this \simtextsc{Dfa} is not complete, you first have to add a dead state.
+Compare the amount of work with the method of the previous section.
 \eox
 
 \exerciseEng
@@ -2394,9 +2397,8 @@ equation, then Arden's lemma yields $X_p = \emptyset^* \cdot s$.  The smart cons
         Const = { p: '𝜀' if p in Accepting else 0 for p in States }
         for p in States:
             for c in sorted(Σ):
-                q = 𝛿.get((p, c))
-                if q is not None:
-                    Coeff[p][q] = regexp_plus(Coeff[p].get(q, 0), c)
+                q = 𝛿[p, c]
+                Coeff[p][q] = regexp_plus(Coeff[p].get(q, 0), c)
         return Coeff, Const
 
     def arden(p, Coeff, Const):
@@ -2438,38 +2440,37 @@ Therefore, the equation of $X_p$ reads
 $\displaystyle X_p = \sum\limits_{q \in \texttt{Coeff[$p$]}} \texttt{Coeff[$p$][$q$]} \cdot X_q \;+\;
  \texttt{Const[$p$]}$.
 \begin{enumerate}
-\item Lines 1--10 define the function \texttt{equations}, which sets up the equations of a \simtextsc{Dfa} $F$.
+\item Lines 1--9 define the function \texttt{equations}, which sets up the equations of a complete \simtextsc{Dfa} $F$.
       Line 4 initializes the constants with the regular expressions $E_p$.  For every transition
-      $\delta(p, c) = q$, line 9 adds the character $c$ to the coefficient of $X_q$ in the equation of $X_p$.  If the
-      dictionary \texttt{𝛿} has no entry for the pair $\pair(p, c)$, the method \texttt{get} returns the value
-      \texttt{None} and the character $c$ does not contribute a term.  Therefore, the \simtextsc{Dfa} need not be
-      complete.  Line 6 processes the characters in sorted order.  Hence, the order of the summands does not depend on
+      $\delta(p, c) = q$, line 8 adds the character $c$ to the coefficient of $X_q$ in the equation of $X_p$.  If this
+      coefficient has not been stored yet, the method \texttt{get} returns its second argument, which represents
+      $\emptyset$.  Line 6 processes the characters in sorted order.  Hence, the order of the summands does not depend on
       the order in which \textsl{Python} enumerates the elements of the set $\Sigma$.
-\item Lines 12--17 define the function \texttt{arden}, which applies Arden's lemma to the equation of $X_p$.  This
+\item Lines 11--16 define the function \texttt{arden}, which applies Arden's lemma to the equation of $X_p$.  This
       equation has the form
       \\[0.2cm]
       \hspace*{1.3cm}
       $\displaystyle X_p = r \cdot X_p + \sum\limits_{q \not= p} c_q \cdot X_q + e$.
       \\[0.2cm]
-      Line 13 removes the coefficient $r$ from the dictionary \texttt{Coeff[$p$]}.  If $X_p$ does not occur on the
-      right-hand side, the method \texttt{pop} returns its second argument, which represents $\emptyset$.  According to
+      Line 12 removes the coefficient $r$ from the dictionary \texttt{Coeff[$p$]}.  If $X_p$ does not occur on the
+      right-hand side, the method \texttt{pop} returns its second argument, which represents $\emptyset$, too.  According to
       Arden's lemma, the rest of the right-hand side has to be multiplied by $r^*$.  After multiplying out, the
       equation reads
       \\[0.2cm]
       \hspace*{1.3cm}
       $\displaystyle X_p = \sum\limits_{q \not= p} (r^* \cdot c_q) \cdot X_q + r^* \cdot e$.
       \\[0.2cm]
-      Lines 15--16 compute the new coefficients, and line 17 computes the new constant.
-\item Lines 19--29 define the function \texttt{substitute}.  When this function is called, the equation of $X_p$ has
+      Lines 14--15 compute the new coefficients, and line 16 computes the new constant.
+\item Lines 18--28 define the function \texttt{substitute}.  When this function is called, the equation of $X_p$ has
       the form
       \\[0.2cm]
       \hspace*{1.3cm}
       $\displaystyle X_p = \sum\limits_{t \not= p} c_t \cdot X_t + e$.
       \\[0.2cm]
-      If the equation of another unknown $X_q$ contains the term $d \cdot X_p$, line 22 removes this term.  Multiplying
+      If the equation of another unknown $X_q$ contains the term $d \cdot X_p$, line 21 removes this term.  Multiplying
       out the product $d \cdot \bigl(\sum_{t \not= p} c_t \cdot X_t + e\bigr)$ yields the terms
-      $(d \cdot c_t) \cdot X_t$ and the constant $d \cdot e$.  Lines 23--25 add these terms to the equation of $X_q$,
-      where terms with the same unknown are collected, and lines 26--27 add the constant.  Finally, lines 28--29 remove
+      $(d \cdot c_t) \cdot X_t$ and the constant $d \cdot e$.  Lines 22--24 add these terms to the equation of $X_q$,
+      where terms with the same unknown are collected, and lines 25--26 add the constant.  Finally, lines 27--28 remove
       the equation of $X_p$.
 \end{enumerate}
 
@@ -2509,7 +2510,7 @@ $\displaystyle X_p = \sum\limits_{q \in \texttt{Coeff[$p$]}} \texttt{Coeff[$p$][
 \noindent
 Figure \ref{fig:05-DFA-2-RegExp-Arden.ipynb:dfa_2_regexp} on page
 \pageref{fig:05-DFA-2-RegExp-Arden.ipynb:dfa_2_regexp} shows the function \texttt{dfa\_2\_regexp}, which computes a
-regular expression $r$ such that $L(r) = L(F)$, and the auxiliary function \texttt{cost}.
+regular expression $r$ such that $L(r) = L(F)$ for a complete \simtextsc{Dfa} $F$, and the auxiliary function \texttt{cost}.
 \begin{enumerate}
 \item Lines 1--4 define the function \texttt{cost}, which is used to choose the next unknown.  If $X_p$ occurs in
       $n_{\mathrm{in}}$ other equations and the equation of $X_p$ contains $n_{\mathrm{out}}$ unknowns that are different
@@ -2537,8 +2538,15 @@ The notebook applies the function \texttt{dfa\_2\_regexp} to two \simtextsc{Dfa}
       $w \in \{\texttt{0}, \texttt{1}\}^*$ that have a length of at most $12$, the regular expression matches $w$ iff
       $w$ is empty or represents a number that is divisible by $3$.
 \item The second one is the \simtextsc{Dfa} from Figure \ref{fig:exercise-13.eps} on page
-      \pageref{fig:exercise-13.eps}, where the states are named $1$, $2$, and $3$.  This \simtextsc{Dfa} is not complete.
-      You can use this example to check your solution of Exercise \ref{exercise:arden}.
+      \pageref{fig:exercise-13.eps}, where the states are named $1$, $2$, and $3$.  In order to complete this
+      \simtextsc{Dfa}, the notebook adds the dead state $0$.  The equation of the dead state is
+      \\[0.2cm]
+      \hspace*{1.3cm}
+      $X_0 = (\texttt{a} + \texttt{b}) \cdot X_0 + \emptyset$
+      \\[0.2cm]
+      and Arden's lemma yields $X_0 = (\texttt{a} + \texttt{b})^* \cdot \emptyset = \emptyset$.  As this equation contains no
+      other unknown, the cost of eliminating $X_0$ is $0$.  Therefore, $X_0$ is eliminated first, and all terms that
+      contain $X_0$ disappear.  You can use this example to check your solution of Exercise \ref{exercise:arden}.
 \end{enumerate}
 In both cases, the result is readable without any further simplification.  For the \simtextsc{Dfa} from Figure
 \ref{fig:divisible-by-3.dot}, the function \texttt{dfa\_2\_regexp} of the previous section computes a regular expression
