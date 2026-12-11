@@ -1,8 +1,8 @@
 # Arden
 
 Arden shows step by step how a deterministic finite automaton (DFA) is converted into a regular expression
-with Arden's lemma: every state gets an unknown language, the transitions yield a system of equations, and
-the unknowns are eliminated one at a time.  The method is explained in Section 4.6 of the lecture notes and in the
+with Arden's lemma: every state gets an unknown regular expression, the transitions yield a system of
+equations, and the unknowns are eliminated one at a time.  The method is explained in Section 4.6 of the lecture notes and in the
 notebook `Python/Chapter-04-05/05-DFA-2-RegExp-Arden.ipynb`; the simulator DFA2RegExp shows the method of
 Section 4.5 for the same problem.
 
@@ -33,21 +33,21 @@ It opens a page in your web browser.  The program keeps running in the terminal 
 
 - `n` specifies the states `0`, ..., `n` of the DFA and `transitions` the number of its transitions.
 - `Create` creates a random DFA.  The left side shows its graph, the right side the regular expression
-  `r(F) = X_0` that has to be computed.  `X_p` is the unknown of the state `p`: it stands for the language of
-  the strings that take the DFA from `p` into an accepting state.
+  `r(F) ≐ X_0` that has to be computed.  `X_p` is the unknown of the state `p`: it stands for a regular
+  expression that describes the strings that take the DFA from `p` into an accepting state.
 - `Step` (or the space bar) carries out the next step.  The status line tells what the next step does.
-  1. First, the equation of every state `p` is set up: `X_p = c_1 ⋅ X_δ(p, c_1) + ... + c_k ⋅ X_δ(p, c_k) + ε`,
+  1. First, the equation of every state `p` is set up: `X_p ≐ c_1 ⋅ X_δ(p, c_1) + ... + c_k ⋅ X_δ(p, c_k) + ε`,
      where `c_1`, ..., `c_k` are the characters for which `δ(p, c)` is defined and the summand `ε` is only
      present if `p` is accepting.  If several characters lead to the same state, their terms are collected.
   2. Then the unknowns other than `X_0` are eliminated one at a time.  If `X_p` occurs on the right-hand side
-     of its own equation `X_p = r ⋅ X_p + s`, Arden's lemma turns it into `X_p = r* ⋅ s`.  Then `X_p` is
+     of its own equation `X_p ≐ r ⋅ X_p + s`, Arden's lemma turns it into `X_p ≐ r* ⋅ s`.  Then `X_p` is
      substituted in every other equation that contains it.  The results are multiplied out with law (h), the
      terms of every unknown are collected with law (g), and the coefficients are simplified one law at a time.
   3. Finally, Arden's lemma solves the equation of `X_0`, whose solution is `r(F)`.
 
-  Every row names the law that was applied.  The relation `=` marks the rows that follow from the
-  transitions, from Arden's lemma, or from a substitution, and `≐` the rows that follow from a law.  The parts
-  that a step replaces are shown in red, the parts that it creates in blue.
+  Every row names its justification: the transitions, the law that was applied, Arden's lemma, or the equation
+  that was substituted.  As in the lecture notes, `r ≐ s` means that the regular expressions `r` and `s` describe
+  the same language.  The parts that a step replaces are shown in red, the parts that it creates in blue.
 - The next unknown to be eliminated is one with the least cost `n_in ⋅ n_out`: `X_p` occurs in `n_in` other
   equations and the equation of `X_p` contains `n_out` other unknowns, so its elimination adds `n_out` terms to
   each of `n_in` equations.  The line that eliminates an unknown lists the costs of all candidates.  An

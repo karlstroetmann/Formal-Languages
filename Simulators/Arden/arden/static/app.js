@@ -16,7 +16,8 @@ const lines = new Map(); // line number -> { block, pending, header, rows }
 let highlighted = [];    // the rows that are highlighted for the current step
 
 // A row is an object { cells, expr, plain }: the four cells of the row, the cell of its expression, and
-// the LaTeX code of the expression without colors.
+// the LaTeX code of the expression without colors.  The relation of every row is ≐, since equations between
+// regular expressions only hold up to equivalence.
 
 function tex(element, latex) {
   katex.render(latex, element, { throwOnError: false });
@@ -39,7 +40,7 @@ function addLine(step) {
   $('formulas').appendChild(block);
   const cells = addCells(block);
   tex(cells[0], step.lhs);
-  tex(cells[1], '=');
+  tex(cells[1], '\\doteq');
   tex(cells[2], step.pending);
   for (const rule of step.rule ?? []) {
     tex(addCell(cells[3], 'rule-item'), rule);
@@ -56,7 +57,7 @@ function removeLine(step) {
 function addRow(step) {
   const line = lines.get(step.line);
   const cells = addCells(line.block);
-  tex(cells[1], step.rel);
+  tex(cells[1], '\\doteq');
   tex(cells[2], step.plain);
   for (const rule of step.rule) {
     tex(addCell(cells[3], 'rule-item'), rule);
