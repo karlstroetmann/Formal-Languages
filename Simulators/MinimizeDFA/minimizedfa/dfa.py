@@ -2,7 +2,7 @@
 
 As in the notebooks, a DFA F = ⟨Q, Σ, δ, q0, A⟩ maps a pair (q, c) to a state.  A DFA that has been edited may
 be incomplete: complete() adds a trap state, to which all missing transitions lead, since the minimization
-in Section 4.7 of the lecture notes assumes a complete DFA.
+in Section 4.8 of the lecture notes assumes a complete DFA.
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 """The steps that show how a DFA F is minimized.
 
-The steps follow Section 4.7 of the lecture notes and the notebook 08-Minimize-Table:
+The steps follow Section 4.8 of the lecture notes and the notebook 08-Minimize-Table:
 1. If F is incomplete, a trap state makes it complete.
 2. The fixpoint iteration R_0 = {q0}, R_1, ... computes the states that can be reached; the others are
    removed.

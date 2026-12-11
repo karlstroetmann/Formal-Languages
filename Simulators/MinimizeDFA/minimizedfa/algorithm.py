@@ -1,4 +1,4 @@
-"""The minimization of a complete DFA as in Section 4.7 of the lecture notes and the notebook
+"""The minimization of a complete DFA as in Section 4.8 of the lecture notes and the notebook
 08-Minimize-Table.
 
 First, the states that cannot be reached from the start state are removed.  Then the separation table is

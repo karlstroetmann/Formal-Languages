@@ -1,6 +1,6 @@
 # MinimizeDFA
 
-MinimizeDFA shows step by step how a DFA `F` is minimized, as described in Section 4.7 of the lecture
+MinimizeDFA shows step by step how a DFA `F` is minimized, as described in Section 4.8 of the lecture
 notes and in the notebook `Python/Chapter-04-05/08-Minimize-Table.ipynb`.
 
 The simulator can also be used in the browser without any installation:

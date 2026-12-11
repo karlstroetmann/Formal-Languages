@@ -2,9 +2,9 @@
 
 Arden shows step by step how a deterministic finite automaton (DFA) is converted into a regular expression
 with Arden's lemma: every state gets an unknown language, the transitions yield a system of equations, and
-the unknowns are eliminated one at a time.  The method is explained in the notebook
-`Python/Chapter-04-05/05-DFA-2-RegExp-Arden.ipynb`; the simulator DFA2RegExp shows the method of Section 4.5
-of the lecture notes for the same problem.
+the unknowns are eliminated one at a time.  The method is explained in Section 4.6 of the lecture notes and in the
+notebook `Python/Chapter-04-05/05-DFA-2-RegExp-Arden.ipynb`; the simulator DFA2RegExp shows the method of
+Section 4.5 for the same problem.
 
 The simulator can also be used in the browser without any installation:
 https://karlstroetmann.github.io/Formal-Languages/Arden/

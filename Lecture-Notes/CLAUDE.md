@@ -30,6 +30,10 @@ pdflatex -shell-escape formal-languages.tex
 - The PDF is not tracked, since every version would stay in the history.  It is published as the asset of
   the GitHub release `lecture-notes`: `gh release upload lecture-notes formal-languages.pdf --clobber`.
   Keep the images small (about 200 dpi at the printed width), since the PDF contains all of them.
+- After a change of the notes, build only `formal-languages.pdf`, neither the book versions (print, hardcover) nor
+  the e-book (PDF, EPUB), not even as a test.  Instead, add the change to `book-todo.md`, which lists the changes that
+  still have to be transferred to these versions and what has to be checked then.  The versions are only rebuilt when
+  the author asks for it; afterwards, update `book-todo.md`.
 - The print version for KDP is built from the same source:  `pdflatex -shell-escape formal-languages-print.tex`
   and `bibtex formal-languages-print`, run 2–3 times like the online version.  `formal-languages-print.tex` only
   defines `\printversion` and reads `formal-languages.tex`, where `\ifprintversion` selects the settings that
