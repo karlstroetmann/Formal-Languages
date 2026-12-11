@@ -51,6 +51,9 @@ What has changed:
   Listings keep Atkinson Hyperlegible Mono (`\listingfont`).  The EPUB keeps its fonts, since tex4ht does not load them,
   but the macros `\monorightarrow` and `\monomath` for →, δ, Σ, 𝜀, and ⋅ now use the new macro `\iftypewriter`.
 
+- `finite-state-machines.tex`, `pytunia.tex`, `scanners.tex`: the operators `%`, `/`, and `//` and the symbol `$` in
+  formulas are written with `\texttt`, since `\mathtt` only affects letters and digits.
+
 What has to be checked:
 
 - Print, hardcover, and e-book PDF: no overfull lines and no bad page breaks.  In the online version, the number of pages
