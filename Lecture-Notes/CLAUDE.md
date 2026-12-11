@@ -106,6 +106,9 @@ pdflatex -shell-escape formal-languages.tex
 - Notation gets an entry in `notation.tex` plus `\glsadd{key}` at the place where it is defined
   (`\glsadd` prints nothing).
 - `\simtextsc{...}` fakes small caps (the font Atkinson Hyperlegible has none).
+- Characters of an alphabet, strings, and code in the text are set with `\texttt` (in formulas also `\mathtt`).  Both use
+  Latin Modern Mono, like the labels of the figures, since the letters of Atkinson Hyperlegible Mono look almost like
+  those of the main font.  Only listings use Atkinson Hyperlegible Mono (`\listingfont` in the preamble).
 - Tokens of a grammar are quoted: `lr-parser.tex` and `larkita-lalr.tex` use single quotes (`\aquoted`,
   `\saquoted`), the rest of the notes double quotes (`\quoted`, `\squoted`).  The end marker `$` is not a
   literal of the grammar and is never quoted, neither in the text nor in the figures nor in the List of

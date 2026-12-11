@@ -81,9 +81,36 @@
 % knows which characters a font contains if it has a table (.htf file) for it, and
 % there is none for Atkinson Hyperlegible.  For the fonts of Latin Modern, it writes
 % no proper MathML.  The e-reader shows the text in its own font anyway.
-\ifdefined\HCode\else
+\ifdefined\HCode
+  \newcommand{\listingfont}{\ttdefault}
+\else
   \usepackage[sfdefault]{atkinson}  % Atkinson Hyperlegible as the main font
-  \DeclareMathAlphabet{\mathtt}{T1}{atkinsnmono-TLF}{m}{n}  % \mathtt in the font of \texttt
+  % The letters of Atkinson Hyperlegible Mono look almost like those of the main font, so that a single
+  % character like \texttt{a} could not be distinguished from the text.  Therefore, only listings use this
+  % font, while \texttt, \mathtt, and \verb use Latin Modern Mono, like the labels of the figures.  The
+  % factor 1.18 gives its small letters the height of those of the main font.  The spaces of Latin Modern Mono
+  % are rigid; \monospaces makes them as flexible as those of Atkinson Hyperlegible Mono, so that code in the
+  % text does not stick out into the margin.
+  \newcommand{\listingfont}{atkinsnmono-TLF}
+  \newcommand{\monospaces}{%
+    \hyphenchar\font=-1
+    \fontdimen3\font=0.50\fontdimen2\font   % stretch
+    \fontdimen4\font=0.33\fontdimen2\font   % shrink
+    \fontdimen7\font=0.17\fontdimen2\font}  % extra space at the end of a sentence
+  \DeclareFontFamily{T1}{texttt}{\monospaces}
+  \DeclareFontShape{T1}{texttt}{m}{n}{<-> s*[1.18] ec-lmtt10}{}
+  \DeclareFontShape{T1}{texttt}{m}{it}{<-> s*[1.18] ec-lmtti10}{}
+  \DeclareFontShape{T1}{texttt}{m}{sl}{<-> s*[1.18] ec-lmtto10}{}
+  \DeclareFontShape{T1}{texttt}{b}{n}{<-> s*[1.18] ec-lmtk10}{}
+  \DeclareFontShape{T1}{texttt}{bx}{n}{<-> ssub * texttt/b/n}{}
+  \DeclareFontFamily{TS1}{texttt}{\hyphenchar\font=-1}  % symbols like the straight quote '
+  \DeclareFontShape{TS1}{texttt}{m}{n}{<-> s*[1.18] ts1-lmtt10}{}
+  \DeclareFontShape{TS1}{texttt}{m}{it}{<-> s*[1.18] ts1-lmtti10}{}
+  \DeclareFontShape{TS1}{texttt}{m}{sl}{<-> s*[1.18] ts1-lmtto10}{}
+  \DeclareFontShape{TS1}{texttt}{b}{n}{<-> s*[1.18] ts1-lmtk10}{}
+  \DeclareFontShape{TS1}{texttt}{bx}{n}{<-> ssub * texttt/b/n}{}
+  \renewcommand{\ttdefault}{texttt}
+  \DeclareMathAlphabet{\mathtt}{T1}{texttt}{m}{n}
 \fi
 \usepackage{microtype}            % also provides \textls (letter spacing)
 \usepackage[official]{eurosym}    % \euro
@@ -93,41 +120,46 @@
 % Zapf Chancery, used for the epigraphs
 \newcommand{\calligfont}{\fontfamily{pzc}\selectfont}
 
-% The typewriter font has no glyph for the arrow → (U+2192).  In typewriter text, e.g. in listings, the
+% \iftypewriter{A}{B} yields A in one of the two typewriter fonts and B in all other fonts.
+\makeatletter
+\newcommand{\iftypewriter}{%
+  \edef\@tempa{\f@family}\edef\@tempb{\ttdefault}\edef\@tempc{\listingfont}%
+  \ifx\@tempa\@tempb
+    \expandafter\@firstoftwo
+  \else
+    \ifx\@tempa\@tempc
+      \expandafter\expandafter\expandafter\@firstoftwo
+    \else
+      \expandafter\expandafter\expandafter\@secondoftwo
+    \fi
+  \fi}
+\makeatother
+
+% The typewriter fonts have no glyph for the arrow → (U+2192).  In typewriter text, e.g. in listings, the
 % arrow \rightarrow of the formulas is used instead.  It is centered in a box as wide as one character, so
 % that the columns of listings stay aligned.
-\makeatletter
 \newlength{\monocharwidth}
 \DeclareRobustCommand{\monorightarrow}{%
   \ifmmode
     \rightarrow
   \else
-    \edef\@tempa{\f@family}\edef\@tempb{\ttdefault}%
-    \ifx\@tempa\@tempb
-      \settowidth{\monocharwidth}{x}\makebox[\monocharwidth][c]{$\rightarrow$}%
-    \else
-      \textrightarrow
-    \fi
+    \iftypewriter
+      {\settowidth{\monocharwidth}{x}\makebox[\monocharwidth][c]{$\rightarrow$}}%
+      {\textrightarrow}%
   \fi}
-\makeatother
 \DeclareUnicodeCharacter{2192}{\monorightarrow}
 
-% The typewriter font has no glyphs for the Greek letters δ (U+03B4), 𝛿 (U+1D6FF), Σ (U+03A3), and 𝜀 (U+1D700)
+% The typewriter fonts have no glyphs for the Greek letters δ (U+03B4), 𝛿 (U+1D6FF), Σ (U+03A3), and 𝜀 (U+1D700)
 % and for the operator ⋅ (U+22C5), which the listings of chapter 4 use.  As for the arrow, the symbols of the
 % formulas are used instead.  In typewriter text, they are centered in a box as wide as one character.
-\makeatletter
 \DeclareRobustCommand{\monomath}[1]{%
   \ifmmode
     #1%
   \else
-    \edef\@tempa{\f@family}\edef\@tempb{\ttdefault}%
-    \ifx\@tempa\@tempb
-      \settowidth{\monocharwidth}{x}\makebox[\monocharwidth][c]{$#1$}%
-    \else
-      $#1$%
-    \fi
+    \iftypewriter
+      {\settowidth{\monocharwidth}{x}\makebox[\monocharwidth][c]{$#1$}}%
+      {$#1$}%
   \fi}
-\makeatother
 \DeclareUnicodeCharacter{03B4}{\monomath{\delta}}
 \DeclareUnicodeCharacter{1D6FF}{\monomath{\delta}}
 \DeclareUnicodeCharacter{03A3}{\monomath{\Sigma}}
@@ -191,6 +223,12 @@
 \usepackage{fancyvrb}
 \usepackage{minted}
 \usepackage{enumerate}
+% Listings use the font \listingfont instead of the font of \texttt (see section "Fonts").
+\ifdefined\HCode\else
+  \fvset{fontfamily=\listingfont}
+  \setminted{fontfamily=\listingfont}
+  \AtBeginEnvironment{verbatim}{\renewcommand{\ttdefault}{\listingfont}}
+\fi
 
 %======================================================================
 % Headers and footers

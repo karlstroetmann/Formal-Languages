@@ -9,17 +9,17 @@ with the change.
 
 | Version         | File                              | Built      | Pages | Missing changes |
 |:----------------|:----------------------------------|:-----------|------:|:----------------|
-| Print (KDP)     | `formal-languages-print.pdf`      | 2026-12-09 |   321 | 1               |
-| Hardcover (KDP) | `formal-languages-hardcover.pdf`  | 2026-12-09 |   321 | 1               |
-| E-book, PDF     | `formal-languages-ebook.pdf`      | 2026-12-09 |   313 | 1               |
-| E-book, EPUB    | `epub/formal-languages-ebook.epub`| 2026-12-09 |     – | 1               |
+| Print (KDP)     | `formal-languages-print.pdf`      | 2026-12-09 |   321 | 2               |
+| Hardcover (KDP) | `formal-languages-hardcover.pdf`  | 2026-12-09 |   321 | 2               |
+| E-book, PDF     | `formal-languages-ebook.pdf`      | 2026-12-09 |   313 | 2               |
+| E-book, EPUB    | `epub/formal-languages-ebook.epub`| 2026-12-09 |     – | 2               |
 
 After a version has been rebuilt, update its row.  A change is deleted from the list below as soon as no version is
 missing it.
 
 ## Changes
 
-### 1. Section 4.6 on Arden's lemma (2026-12-11, simplified to complete DFAs on the same day)
+### 1. Section 4.6 on Arden's lemma (2026-12-11, simplified to complete DFAs and example changed to the characters `a` and `b` on the same day)
 
 What has changed:
 
@@ -41,3 +41,18 @@ What has to be checked:
 
 Test builds of the print version and of the EPUB before the simplification had no errors, and `epubcheck` reported
 none.  The page breaks of the print version and the EPUB in Kindle Previewer have not been checked.
+
+### 2. Typewriter text in Latin Modern Mono (2026-12-11)
+
+What has changed:
+
+- `formal-languages.tex`, section "Fonts": `\texttt`, `\mathtt`, and `\verb` use Latin Modern Mono, scaled by 1.18,
+  instead of Atkinson Hyperlegible Mono, so that single characters like `a` and `b` can be distinguished from the text.
+  Listings keep Atkinson Hyperlegible Mono (`\listingfont`).  The EPUB keeps its fonts, since tex4ht does not load them,
+  but the macros `\monorightarrow` and `\monomath` for →, δ, Σ, 𝜀, and ⋅ now use the new macro `\iftypewriter`.
+
+What has to be checked:
+
+- Print, hardcover, and e-book PDF: no overfull lines and no bad page breaks.  In the online version, the number of pages
+  did not change, but a few lines moved to another page in chapters 7 to 11.
+- EPUB: the symbols →, δ, Σ, 𝜀, and ⋅ in listings and in typewriter text.
