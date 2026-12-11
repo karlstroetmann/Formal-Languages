@@ -19,7 +19,7 @@ missing it.
 
 ## Changes
 
-### 1. Section 4.6 on Arden's lemma (2026-12-11, simplified to complete DFAs, example changed to the characters `a` and `b`, and lemma formulated for regular expressions on the same day)
+### 1. Section 4.6 on Arden's lemma (2026-12-11, simplified to complete DFAs, example changed to the characters `a` and `b`, lemma formulated for regular expressions, and its proof expanded on the same day)
 
 What has changed:
 
@@ -32,8 +32,8 @@ What has changed:
 
 What has to be checked:
 
-- Print and hardcover: the book grows from 321 to about 329 pages (measured before the simplification, which did not
-  change the number of pages of the online version).  Therefore, the width of the spine has to be computed again for the
+- Print and hardcover: the book grows from 321 to about 330 pages (329 were measured before the simplification, and the
+  expanded proof has made the online version one page longer).  Therefore, the width of the spine has to be computed again for the
   covers.
 - All numbers after the new section have changed: "Reachable States" is now Section 4.7, "Minimization of Finite State
   Machines" is Section 4.8, and the later theorems, exercises, and figures of chapter 4 are renumbered, too.

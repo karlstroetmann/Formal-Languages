@@ -2137,9 +2137,13 @@ $L(r^*) = \bigcup\limits_{n \in \mathbb{N}} L(r^n)$
 $L(r^* \cdot s) = \bigcup\limits_{n \in \mathbb{N}} L(r^n \cdot s)$.
 
 \proofEng
-The proof has three parts.
+The proof has three parts.  The first part shows that $r^* \cdot s$ is a solution.  The other two parts show that every
+solution $X$ describes the same language as $r^* \cdot s$:  The second part proves
+$L(r^* \cdot s) \subseteq L(X)$, while the third part proves $L(X) \subseteq L(r^* \cdot s)$.
 \begin{enumerate}
-\item The regular expression $r^* \cdot s$ is a solution.  In order to prove this, we need the law
+\item The regular expression $r^* \cdot s$ is a solution.
+
+      In order to prove this, we need the law
       \\[0.2cm]
       \hspace*{1.3cm}
       $r \cdot r^* + \varepsilon \doteq r^*$.
@@ -2149,39 +2153,87 @@ The proof has three parts.
       from $L(r)$.  If we substitute $r^* \cdot s$ for $X$ in the right-hand side of the equation, we get
       \\[0.2cm]
       \hspace*{1.3cm}
-      $\begin{array}[t]{cl}
-              & r \cdot (r^* \cdot s) + s                         \\[0.1cm]
-       \doteq & (r \cdot r^*) \cdot s + \varepsilon \cdot s       \\[0.1cm]
-       \doteq & (r \cdot r^* + \varepsilon) \cdot s               \\[0.1cm]
-       \doteq & r^* \cdot s.
+      $\begin{array}[t]{cll}
+              & r \cdot (r^* \cdot s) + s                    &                                                          \\[0.1cm]
+       \doteq & (r \cdot r^*) \cdot s + s                    & \mbox{since concatenation is associative}                \\[0.1cm]
+       \doteq & (r \cdot r^*) \cdot s + \varepsilon \cdot s  & \mbox{since $\varepsilon \cdot s \doteq s$}              \\[0.1cm]
+       \doteq & (r \cdot r^* + \varepsilon) \cdot s          & \mbox{by the law of distributivity}                      \\[0.1cm]
+       \doteq & r^* \cdot s                                  & \mbox{since $r \cdot r^* + \varepsilon \doteq r^*$.}
        \end{array}$
-\item If $X$ is a solution, then $L(r^* \cdot s) \subseteq L(X)$.  In order to prove this, we show by induction on $n$
-      that $L(r^n \cdot s) \subseteq L(X)$ holds for all $n \in \mathbb{N}$.
-      \begin{enumerate}
-      \item[B.C.:] $n = 0$
+      \\[0.2cm]
+      This is the left-hand side of the equation if $X$ is replaced by $r^* \cdot s$.
+\item If $X$ is a solution, then $L(r^* \cdot s) \subseteq L(X)$.
 
-           $L(r^0 \cdot s) = L(\varepsilon \cdot s) = L(s) \subseteq L(r \cdot X + s) = L(X)$.
-      \item[I.S.:] $n \mapsto n + 1$
-
-           By the induction hypothesis we have $L(r^n \cdot s) \subseteq L(X)$.  This implies
-           \\[0.2cm]
-           \hspace*{1.3cm}
-           $L(r^{n+1} \cdot s) = L\bigl(r \cdot (r^n \cdot s)\bigr) \subseteq L(r \cdot X) \subseteq L(r \cdot X + s) = L(X)$.
-      \end{enumerate}
-\item If $X$ is a solution, then $L(X) \subseteq L(r^* \cdot s)$.  This is the part of the proof that needs the
-      assumption $\lambda \not\in L(r)$.  The proof is done by contradiction:  Assume that there are strings in $L(X)$
-      that are not elements of $L(r^* \cdot s)$ and let $w$ be a shortest one of these strings.
-
-      Since $L(s) \subseteq L(r^* \cdot s)$, we have $w \not\in L(s)$.  As $w \in L(X) = L(r \cdot X + s)$, this implies
-      $w \in L(r \cdot X)$.  Hence, there are strings $u \in L(r)$ and $v \in L(X)$ such that $w = u v$.  Since
-      $\lambda \not\in L(r)$, we have $|u| \geq 1$ and therefore $|v| < |w|$.  As $w$ is a shortest string in $L(X)$ that
-      is not an element of $L(r^* \cdot s)$, the shorter string $v \in L(X)$ has to be an element of $L(r^* \cdot s)$.
-      But then the first part of the proof shows that
+      If $X$ is a solution, then $X \doteq r \cdot X + s$.  By the definition of $L(r_1 + r_2)$ this means
       \\[0.2cm]
       \hspace*{1.3cm}
-      $w = u v \in L\bigl(r \cdot (r^* \cdot s)\bigr) \subseteq L\bigl(r \cdot (r^* \cdot s) + s\bigr) = L(r^* \cdot s)$,
+      $L(X) = L(r \cdot X) \cup L(s)$.
       \\[0.2cm]
-      which contradicts the choice of $w$.
+      We have seen above that $L(r^* \cdot s)$ is the union of the languages $L(r^n \cdot s)$.  Therefore, it suffices to
+      show that $L(r^n \cdot s) \subseteq L(X)$ holds for all $n \in \mathbb{N}$.  This is done by induction on $n$.
+      \begin{enumerate}
+      \item[B.C.:] $n = 0$.  We have
+           \\[0.2cm]
+           \hspace*{1.3cm}
+           $\begin{array}[t]{lcll}
+            L(r^0 \cdot s) & =         & L(\varepsilon \cdot s) & \mbox{since $r^0 = \varepsilon$}             \\[0.1cm]
+                           & =         & L(s)                   & \mbox{since $\varepsilon \cdot s \doteq s$}  \\[0.1cm]
+                           & \subseteq & L(X)                   & \mbox{since $L(X) = L(r \cdot X) \cup L(s)$.}
+            \end{array}$
+      \item[I.S.:] $n \mapsto n + 1$.  The induction hypothesis is $L(r^n \cdot s) \subseteq L(X)$.  We have
+           \\[0.2cm]
+           \hspace*{1.3cm}
+           $\begin{array}[t]{lcll}
+            L(r^{n+1} \cdot s) & =         & L\bigl((r \cdot r^n) \cdot s\bigr) & \mbox{since $r^{n+1} = r \cdot r^n$}         \\[0.1cm]
+                               & =         & L\bigl(r \cdot (r^n \cdot s)\bigr) & \mbox{since concatenation is associative}    \\[0.1cm]
+                               & =         & L(r) \cdot L(r^n \cdot s)          & \mbox{by the definition of $L(r_1 \cdot r_2)$} \\[0.1cm]
+                               & \subseteq & L(r) \cdot L(X)                    & \mbox{by the induction hypothesis}           \\[0.1cm]
+                               & =         & L(r \cdot X)                       & \mbox{by the definition of $L(r_1 \cdot r_2)$} \\[0.1cm]
+                               & \subseteq & L(X)                               & \mbox{since $L(X) = L(r \cdot X) \cup L(s)$.}
+            \end{array}$
+      \end{enumerate}
+\item If $X$ is a solution, then $L(X) \subseteq L(r^* \cdot s)$.
+
+      The idea is as follows:  Since $L(X) = L(r \cdot X) \cup L(s)$, a string from $L(X)$ is an element of $L(s)$, or it
+      starts with a string from $L(r)$ that is followed by another string from $L(X)$.  In the second case, we remove the
+      string from $L(r)$ and continue with the rest in the same way.  Since $\lambda \not\in L(r)$, the rest gets shorter
+      every time.  Hence this process has to stop, and it can only stop with a string from $L(s)$.  Therefore, the string
+      we have started with consists of strings from $L(r)$ that are followed by a string from $L(s)$.
+
+      To turn this idea into a proof, we assume that there are strings in $L(X)$ that are not elements of
+      $L(r^* \cdot s)$ and derive a contradiction.  Let $w$ be a shortest one of these strings.  Then we have
+      $w \in L(X)$ and $w \not\in L(r^* \cdot s)$, but every string in $L(X)$ that is shorter than $w$ is an element of
+      $L(r^* \cdot s)$.
+      \begin{enumerate}
+      \item We have $L(s) \subseteq L(r^* \cdot s)$:  Every string $t \in L(s)$ can be written as $t = \lambda t$, where
+            $\lambda \in L(r^*)$.
+      \item As $w \not\in L(r^* \cdot s)$ and $L(s) \subseteq L(r^* \cdot s)$, we have $w \not\in L(s)$.
+      \item As $w \in L(X) = L(r \cdot X) \cup L(s)$ and $w \not\in L(s)$, we have $w \in L(r \cdot X)$.
+      \item Since $L(r \cdot X) = L(r) \cdot L(X)$, there are strings $u \in L(r)$ and $v \in L(X)$ such that $w = u v$.
+      \item Since $u \in L(r)$ and $\lambda \not\in L(r)$, the string $u$ is not empty.  This is the only step of the proof
+            that needs the assumption $\lambda \not\in L(r)$.
+      \item As $w = u v$ and $u$ is not empty, the string $v$ is shorter than $w$.
+      \item Every string in $L(X)$ that is shorter than $w$ is an element of $L(r^* \cdot s)$.  Hence
+            $v \in L(r^* \cdot s)$.
+      \item Since $L(r^* \cdot s) = L(r^*) \cdot L(s)$, there are strings $x \in L(r^*)$ and $y \in L(s)$ such that
+            $v = x y$.
+      \item We have $u x \in L(r^*)$:  As $x \in L(r^*)$, the string $x$ is a concatenation of $n$ strings from $L(r)$ for
+            some $n \in \mathbb{N}$.  Since $u \in L(r)$, the string $u x$ is a concatenation of $n + 1$ strings from
+            $L(r)$.
+      \end{enumerate}
+      Now we can put these steps together:
+      \\[0.2cm]
+      \hspace*{1.3cm}
+      $\begin{array}[t]{lcll}
+       w & =   & u v                   & \mbox{by the choice of $u$ and $v$}                       \\[0.1cm]
+         & =   & u (x y)               & \mbox{since $v = x y$}                                  \\[0.1cm]
+         & =   & (u x) y               & \mbox{since concatenation is associative}               \\[0.1cm]
+         & \in & L(r^*) \cdot L(s)     & \mbox{since $u x \in L(r^*)$ and $y \in L(s)$}          \\[0.1cm]
+         & =   & L(r^* \cdot s)        & \mbox{by the definition of $L(r_1 \cdot r_2)$.}
+       \end{array}$
+      \\[0.2cm]
+      This contradicts the fact that $w \not\in L(r^* \cdot s)$.  Hence, there is no string in $L(X)$ that is not an
+      element of $L(r^* \cdot s)$.
 \end{enumerate}
 Parts 2 and 3 show that $L(X) = L(r^* \cdot s)$, i.e.~$X \doteq r^* \cdot s$, holds for every solution $X$. \qed
 
