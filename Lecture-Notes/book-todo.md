@@ -19,7 +19,7 @@ missing it.
 
 ## Changes
 
-### 1. Section 4.6 on Arden's lemma (2026-12-11, simplified to complete DFAs and example changed to the characters `a` and `b` on the same day)
+### 1. Section 4.6 on Arden's lemma (2026-12-11, simplified to complete DFAs, example changed to the characters `a` and `b`, and lemma formulated for regular expressions on the same day)
 
 What has changed:
 

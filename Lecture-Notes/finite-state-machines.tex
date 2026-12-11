@@ -2006,7 +2006,7 @@ expression is nearly unreadable, it is simplified with the function \texttt{simp
 In the previous section, we have translated a \simtextsc{Dfa} into an equivalent regular expression by computing
 the regular expressions $r^{(k)}(p_1, p_2)$.  This computation is tedious if it is done by hand, and the resulting
 regular expressions are long.  In this section, we present a second method that solves the same problem:  Every state
-of the \simtextsc{Dfa} gets an unknown language, and the transitions of the \simtextsc{Dfa} yield a system of
+of the \simtextsc{Dfa} gets an unknown regular expression, and the transitions of the \simtextsc{Dfa} yield a system of
 equations for these unknowns.  We solve this system much like a system of linear equations, i.e.~we eliminate one
 unknown at a time.  In order to solve a single equation, we use \blue{Arden's lemma}\index{Arden's lemma}.
 
@@ -2032,15 +2032,9 @@ cases holds:
 \item $s = \lambda$ and $p \in A$, or
 \item $s = c\,t$ where $c \in \Sigma$ and $t \in L_{\delta(p,c)}$.
 \end{enumerate}
-In order to write this observation as an equation, we use regular expressions as
-abbreviations for languages: In the equations of this section, a regular expression $r$
-stands for the language $L(r)$, the operator ``$+$'' denotes the union of two languages,
-the operator ``$\cdot$'' denotes their product, and ``$=$'' denotes the equality of
-languages.  Hence, for regular expressions $r$ and $s$, the equation $r = s$ means
-$r \doteq s$.  The laws of associativity, commutativity, and distributivity from Chapter
-\ref{chapter:regular-expressions}, as well as the laws for $\emptyset$ and $\varepsilon$,
-hold for arbitrary languages.  Therefore, we can also use them if the equations contain
-unknown languages.
+We write this observation as an equation between regular expressions.  Remember that
+$r \doteq s$ means that $L(r) = L(s)$.  Therefore, we can use the laws from Chapter
+\ref{chapter:regular-expressions} to transform these equations.
 
 Now we introduce an unknown $X_p$ for every state $p \in Q$.  These unknowns are
 interpreted as unknown regular expressions.  The idea is that $L(X_p) = L_p$ for every
@@ -2048,7 +2042,7 @@ $p \in Q$.  The observation made above yields one
 equation for every state: 
 \\[0.2cm]
 \hspace*{1.3cm}
-$\displaystyle X_p = \sum\limits_{c \in \Sigma} c \cdot X_{\delta(p,c)} \;+\; E_p \quad \mbox{where} \quad E_p
+$\displaystyle X_p \doteq \sum\limits_{c \in \Sigma} c \cdot X_{\delta(p,c)} \;+\; E_p \quad \mbox{where} \quad E_p
 := \left\{
  \begin{array}{ll}
    \varepsilon & \mbox{if $p \in A$,} \\
@@ -2060,8 +2054,13 @@ If several characters $c_1$, $\cdots$, $c_k$ take $F$ from the state $p$ to the 
 distributivity allows us to collect their terms into the single term $(c_1 + \cdots + c_k) \cdot X_q$.  For a
 \simtextsc{Dfa} with $n$ states, we get $n$ equations for $n$ unknowns.  These equations look like linear equations:
 The regular expressions in front of the unknowns are the \blue{coefficients}, and the regular expressions $E_p$ are the
-\blue{constants}.  The languages $L_p$ satisfy these equations, i.e.~setting $X_p := L_p$ for all $p \in Q$ yields a
-solution.  Hence, in order to compute $L(F)$, we have to solve this system of equations for the unknown $X_{q_0}$.
+\blue{constants}.
+
+These equations have a solution:  For every state $p \in Q$, the language $L_p$ is accepted by the \simtextsc{Dfa}
+$\langle Q, \Sigma, \delta, p, A \rangle$, which starts in the state $p$.  According to the previous section, there is a
+regular expression $x_p$ such that $L(x_p) = L_p$.  These regular expressions satisfy the equations, i.e.~setting
+$X_p := x_p$ for all $p \in Q$ yields a solution.  Hence, in order to compute a regular expression for the language
+$L(F)$, we have to solve this system of equations for the unknown $X_{q_0}$.
 
 \begin{figure}[!ht]
   \centering
@@ -2088,131 +2087,143 @@ divisible by $3$.  It also accepts the empty string.  If we write $X_i$ instead 
 $X_{q_i}$, the equations of this \simtextsc{Dfa} are as follows:
 \\[0.2cm]
 \hspace*{1.3cm} $\begin{array}[t]{lcl}
-  X_0 & = & \texttt{a} \cdot X_0 + \texttt{b} \cdot X_1 + \varepsilon, \\[0.1cm]
-  X_1 & = & \texttt{a} \cdot X_2 + \texttt{b} \cdot X_0,               \\[0.1cm]
-  X_2 & = & \texttt{a} \cdot X_1 + \texttt{b} \cdot X_2.
+  X_0 & \doteq & \texttt{a} \cdot X_0 + \texttt{b} \cdot X_1 + \varepsilon, \\[0.1cm]
+  X_1 & \doteq & \texttt{a} \cdot X_2 + \texttt{b} \cdot X_0,               \\[0.1cm]
+  X_2 & \doteq & \texttt{a} \cdot X_1 + \texttt{b} \cdot X_2.
  \end{array}$
 \\[0.2cm]
 The constant $\emptyset$ has been omitted in the equations of $X_1$ and $X_2$.  Note that we cannot just substitute the
-right-hand side of the last equation for $X_2$, since $X_2$ occurs on the right-hand side, too.  First, we have to
-solve this equation for $X_2$. \eox
+right-hand side of the last equation for $X_2$, since $X_2$ occurs on the right-hand side,
+too.  First, we have to solve this equation for $X_2$.  To be able to do this we need
+Arden's Lemma which is discussed next.
+\eox
 
 \subsection{Arden's Lemma}
 The following theorem shows how an equation can be solved if the unknown occurs on both sides of the equation.
 
 \begin{Theorem}[\href{https://en.wikipedia.org/wiki/Arden's_rule}{Arden's Lemma}, Arden 1961, \cite{arden:1961}]
   \label{theorem:arden} \lb
-  Assume that $L, M \subseteq \Sigma^*$ are languages such that $\lambda \not\in L$.  Then the equation
+  Assume that $r, s \in \texttt{RegExp}_\Sigma$ are regular expressions such that $\lambda \not\in L(r)$.  Then the
+  regular expression $r^* \cdot s$ is a solution of the equation
   \\[0.2cm]
   \hspace*{1.3cm}
-  $X = L \cdot X \cup M$
+  $X \doteq r \cdot X + s$.
   \\[0.2cm]
-  has exactly one solution $X \subseteq \Sigma^*$.  This solution is $X = L^* \cdot M$.
+  This solution is unique up to equivalence, i.e.~if a regular expression $X$ satisfies this equation, then
+  $X \doteq r^* \cdot s$.
 \end{Theorem}
 
 \noindent
-Before we prove this theorem, let us see why it is plausible.  If we repeatedly replace $X$ by the right-hand side of
-the equation, we get
+Before we prove this theorem, let us see why it is plausible.  We define the powers of a regular expression $r$ as
+$r^0 := \varepsilon$ and $r^{n+1} := r \cdot r^n$.  If we repeatedly replace $X$ by the right-hand side of the equation,
+we get
 \\[0.2cm]
 \hspace*{1.3cm}
 $\begin{array}[t]{lcl}
-  X & = & M \cup L \cdot X                                                                              \\[0.1cm]
-    & = & M \cup L \cdot M \cup L^2 \cdot X                                                             \\[0.1cm]
-    & = & \cdots                                                                                        \\[0.1cm]
-    & = & M \cup L \cdot M \cup L^2 \cdot M \cup \cdots \cup L^n \cdot M \cup L^{n+1} \cdot X.
+  X & \doteq & s + r \cdot X                                                                \\[0.1cm]
+    & \doteq & s + r \cdot s + r^2 \cdot X                                                  \\[0.1cm]
+    & \doteq & \cdots                                                                       \\[0.1cm]
+    & \doteq & s + r \cdot s + r^2 \cdot s + \cdots + r^n \cdot s + r^{n+1} \cdot X.
  \end{array}$
 \\[0.2cm]
-Since $\lambda \not\in L$, every string in $L^{n+1} \cdot X$ has a length of at least $n+1$.  Hence, if $n$ grows, the
-last term contributes only longer and longer strings, and what remains is the language
+Since $\lambda \not\in L(r)$, every string in $L(r^{n+1} \cdot X)$ has a length of at least $n+1$.  Hence, if $n$ grows,
+the last term contributes only longer and longer strings, and what remains are the terms $s$, $r \cdot s$,
+$r^2 \cdot s$, $\cdots$.  Together, these terms describe the same language as the regular expression $r^* \cdot s$, since
+we have
 \\[0.2cm]
 \hspace*{1.3cm}
-$M \cup L \cdot M \cup L^2 \cdot M \cup \cdots = L^* \cdot M$.
+$L(r^*) = \bigcup\limits_{n \in \mathbb{N}} L(r^n)$
+\quad and therefore \quad
+$L(r^* \cdot s) = \bigcup\limits_{n \in \mathbb{N}} L(r^n \cdot s)$.
 
 \proofEng
-The product of languages is associative.  Hence we have $L^{n+1} = L^n \cdot L = L \cdot L^n$ for all
-$n \in \mathbb{N}$ and therefore
-\\[0.2cm]
-\hspace*{1.3cm}
-$L^* = L^0 \cup L^1 \cup L^2 \cup \cdots = \{\lambda\} \cup L \cdot L^*$.
-\\[0.2cm]
 The proof has three parts.
 \begin{enumerate}
-\item $X = L^* \cdot M$ is a solution, since the product of languages distributes over the union:
+\item The regular expression $r^* \cdot s$ is a solution.  In order to prove this, we need the law
+      \\[0.2cm]
+      \hspace*{1.3cm}
+      $r \cdot r^* + \varepsilon \doteq r^*$.
+      \\[0.2cm]
+      It follows from the law $\varepsilon + r^* \cdot r \doteq r^*$ given in Chapter \ref{chapter:regular-expressions},
+      since both $r \cdot r^*$ and $r^* \cdot r$ describe those strings that are a concatenation of one or more strings
+      from $L(r)$.  If we substitute $r^* \cdot s$ for $X$ in the right-hand side of the equation, we get
       \\[0.2cm]
       \hspace*{1.3cm}
       $\begin{array}[t]{cl}
-         & L \cdot X \cup M                                          \\[0.1cm]
-       = & L \cdot (L^* \cdot M) \cup M                              \\[0.1cm]
-       = & L \cdot (L^* \cdot M) \cup \{\lambda\} \cdot M            \\[0.1cm]
-       = & (L \cdot L^*) \cdot M \cup \{\lambda\} \cdot M            \\[0.1cm]
-       = & (L \cdot L^* \cup \{\lambda\}) \cdot M                    \\[0.1cm]
-       = & L^* \cdot M                                               \\[0.1cm]
-       = & X.
+              & r \cdot (r^* \cdot s) + s                         \\[0.1cm]
+       \doteq & (r \cdot r^*) \cdot s + \varepsilon \cdot s       \\[0.1cm]
+       \doteq & (r \cdot r^* + \varepsilon) \cdot s               \\[0.1cm]
+       \doteq & r^* \cdot s.
        \end{array}$
-\item Every solution $X$ contains the language $L^* \cdot M$.  In order to prove this, we show by induction on $n$ that
-      $L^n \cdot M \subseteq X$ holds for all $n \in \mathbb{N}$.
+\item If $X$ is a solution, then $L(r^* \cdot s) \subseteq L(X)$.  In order to prove this, we show by induction on $n$
+      that $L(r^n \cdot s) \subseteq L(X)$ holds for all $n \in \mathbb{N}$.
       \begin{enumerate}
       \item[B.C.:] $n = 0$
 
-           $L^0 \cdot M = \{\lambda\} \cdot M = M \subseteq L \cdot X \cup M = X$.
+           $L(r^0 \cdot s) = L(\varepsilon \cdot s) = L(s) \subseteq L(r \cdot X + s) = L(X)$.
       \item[I.S.:] $n \mapsto n + 1$
 
-           By the induction hypothesis we have $L^n \cdot M \subseteq X$.  This implies
+           By the induction hypothesis we have $L(r^n \cdot s) \subseteq L(X)$.  This implies
            \\[0.2cm]
            \hspace*{1.3cm}
-           $L^{n+1} \cdot M = L \cdot (L^n \cdot M) \subseteq L \cdot X \subseteq L \cdot X \cup M = X$.
+           $L(r^{n+1} \cdot s) = L\bigl(r \cdot (r^n \cdot s)\bigr) \subseteq L(r \cdot X) \subseteq L(r \cdot X + s) = L(X)$.
       \end{enumerate}
-\item Every solution $X$ is contained in the language $L^* \cdot M$.  This is the part of the proof that needs the
-      assumption $\lambda \not\in L$.  The proof is done by contradiction:  Assume that there are strings in $X$ that
-      are not elements of $L^* \cdot M$ and let $w$ be a shortest one of these strings.
+\item If $X$ is a solution, then $L(X) \subseteq L(r^* \cdot s)$.  This is the part of the proof that needs the
+      assumption $\lambda \not\in L(r)$.  The proof is done by contradiction:  Assume that there are strings in $L(X)$
+      that are not elements of $L(r^* \cdot s)$ and let $w$ be a shortest one of these strings.
 
-      Since $M \subseteq L^* \cdot M$, we have $w \not\in M$.  As $w \in X = L \cdot X \cup M$, this implies
-      $w \in L \cdot X$.  Hence, there are strings $u \in L$ and $v \in X$ such that $w = u v$.  Since
-      $\lambda \not\in L$, we have $|u| \geq 1$ and therefore $|v| < |w|$.  As $w$ is a shortest string in $X$ that is
-      not an element of $L^* \cdot M$, the shorter string $v \in X$ has to be an element of $L^* \cdot M$.  But then
+      Since $L(s) \subseteq L(r^* \cdot s)$, we have $w \not\in L(s)$.  As $w \in L(X) = L(r \cdot X + s)$, this implies
+      $w \in L(r \cdot X)$.  Hence, there are strings $u \in L(r)$ and $v \in L(X)$ such that $w = u v$.  Since
+      $\lambda \not\in L(r)$, we have $|u| \geq 1$ and therefore $|v| < |w|$.  As $w$ is a shortest string in $L(X)$ that
+      is not an element of $L(r^* \cdot s)$, the shorter string $v \in L(X)$ has to be an element of $L(r^* \cdot s)$.
+      But then the first part of the proof shows that
       \\[0.2cm]
       \hspace*{1.3cm}
-      $w = u v \in L \cdot (L^* \cdot M) = (L \cdot L^*) \cdot M \subseteq L^* \cdot M$,
+      $w = u v \in L\bigl(r \cdot (r^* \cdot s)\bigr) \subseteq L\bigl(r \cdot (r^* \cdot s) + s\bigr) = L(r^* \cdot s)$,
       \\[0.2cm]
       which contradicts the choice of $w$.
 \end{enumerate}
-Parts 2 and 3 show that every solution $X$ is equal to $L^* \cdot M$. \qed
+Parts 2 and 3 show that $L(X) = L(r^* \cdot s)$, i.e.~$X \doteq r^* \cdot s$, holds for every solution $X$. \qed
 
 \remarkEng
-The condition $\lambda \not\in L$ is necessary.  For example, if $L = \{\lambda\}$ and $M = \{\texttt{a}\}$, the
-equation reads $X = X \cup \{\texttt{a}\}$, and every language that contains the string $\texttt{a}$ is a solution.
-In general, if $\lambda \in L$, then $\Sigma^*$ is always a solution, since
-$\Sigma^* = \{\lambda\} \cdot \Sigma^* \subseteq L \cdot \Sigma^*$.  In this case, $L^* \cdot M$ is only the
-\emph{smallest} solution, since the first two parts of the proof do not use the condition $\lambda \not\in L$. \eox
+The condition $\lambda \not\in L(r)$ is necessary.  For example, if $r = \varepsilon$ and $s = \texttt{a}$, the
+equation reads $X \doteq \varepsilon \cdot X + \texttt{a}$, and every regular expression $X$ such that
+$\texttt{a} \in L(X)$ is a solution.  In general, if $\lambda \in L(r)$ and $\Sigma = \{ c_1, \cdots, c_k \}$, then the
+regular expression $t := (c_1 + \cdots + c_k)^*$, which describes the language $\Sigma^*$, is always a solution, since
+$\Sigma^* = \{\lambda\} \cdot \Sigma^* \subseteq L(r \cdot t)$.  In this case, $r^* \cdot s$ is only the \emph{smallest}
+solution, i.e.~we have $L(r^* \cdot s) \subseteq L(X)$ for every solution $X$, since the first two parts of the proof do
+not use the condition $\lambda \not\in L(r)$. \eox
 
 \subsection{Solving the Equations}
 For the equations of a \simtextsc{Dfa}, we use Arden's lemma in the following form:  If $\lambda \not\in L(r)$, then
-\\[0.2cm]
+\\*[0.2cm]
 \hspace*{1.3cm}
-$X_p = r \cdot X_p + s$ \quad implies \quad $X_p = r^* \cdot s$.
+$X_p \doteq r \cdot X_p + s$ \quad implies \quad $X_p \doteq r^* \cdot s$.
 \\[0.2cm]
-Here, $r$ is a regular expression, while $s$ may contain unknowns that are different from $X_p$.  Now we can compute a
-regular expression for the language $L(F)$ as follows:
+Here, $r$ is a regular expression, while $s$ may contain unknowns that are different from $X_p$.  As these unknowns stand
+for regular expressions, $s$ stands for a regular expression, too.  Now we can compute a regular expression for the
+language $L(F)$ as follows:
 \begin{enumerate}
 \item Set up the equations of $F$, one for every state.
 \item Choose an unknown $X_p$ such that $p \not= q_0$.  Use the law of distributivity to write the equation of $X_p$ in
-      the form $X_p = r \cdot X_p + s$, where $s$ does not contain $X_p$.  If $X_p$ does not occur on the right-hand
+      the form $X_p \doteq r \cdot X_p + s$, where $s$ does not contain $X_p$.  If $X_p$ does not occur on the right-hand
       side of its equation, then $r = \emptyset$.
-\item Apply Arden's lemma to this equation.  This yields $X_p = r^* \cdot s$.  If $r = \emptyset$, we have
-      $X_p = s$, since $\emptyset^* \doteq \varepsilon$.
+\item Apply Arden's lemma to this equation.  This yields $X_p \doteq r^* \cdot s$.  If $r = \emptyset$, we have
+      $X_p \doteq s$, since $\emptyset^* \doteq \varepsilon$.
 \item Substitute $r^* \cdot s$ for $X_p$ in all other equations, multiply out, and collect the terms that contain the
       same unknown.  After that, $X_p$ does not occur in any of the other equations.  Therefore, the equation of $X_p$
       is no longer needed, and we have one equation and one unknown less.
 \item Repeat steps 2 to 4 until only the equation of $X_{q_0}$ is left.  This equation has the form
-      $X_{q_0} = r \cdot X_{q_0} + s$, where $s$ does not contain any unknowns.  Applying Arden's lemma one last time
+      $X_{q_0} \doteq r \cdot X_{q_0} + s$, where $s$ does not contain any unknowns.  Applying Arden's lemma one last time
       yields
       \\[0.2cm]
       \hspace*{1.3cm}
       $L(F) = L(r^* \cdot s)$.
 \end{enumerate}
-This method is correct:  The languages $L_p$ satisfy the equations that are set up in the first step.  Both
-substituting equals for equals and applying Arden's lemma turn true equations for these languages into true equations.
-Hence, the last equation is true for the language $L_{q_0} = L(F)$.
+This method is correct:  If we set $X_p := x_p$ for all $p \in Q$, where $x_p$ is a regular expression such that
+$L(x_p) = L_p$, then the equations that are set up in the first step are true.  Both substituting equals for equals and
+applying Arden's lemma turn true equations into true equations.  Hence, the last equation shows that
+$x_{q_0} \doteq r^* \cdot s$ and therefore we have $L(r^* \cdot s) = L(x_{q_0}) = L_{q_0} = L(F)$.
 
 Arden's lemma is only applicable if $\lambda \not\in L(r)$.  We never have to check this condition, since the method has
 the following \blue{invariant}:  A coefficient never describes a language that contains the empty string $\lambda$.
@@ -2229,37 +2240,37 @@ the following \blue{invariant}:  A coefficient never describes a language that c
 \exampleEng
 We solve the equations of the \simtextsc{Dfa} shown in Figure \ref{fig:divisible-by-3.dot}.
 \begin{enumerate}
-\item First, we eliminate $X_2$.  The equation $X_2 = \texttt{b} \cdot X_2 + \texttt{a} \cdot X_1$ has the form that is
+\item First, we eliminate $X_2$.  The equation $X_2 \doteq \texttt{b} \cdot X_2 + \texttt{a} \cdot X_1$ has the form that is
       required by Arden's lemma, where $r = \texttt{b}$ and $s = \texttt{a} \cdot X_1$.  Therefore we have
       \\[0.2cm]
       \hspace*{1.3cm}
-      $X_2 = \texttt{b}^* \cdot \texttt{a} \cdot X_1$.
+      $X_2 \doteq \texttt{b}^* \cdot \texttt{a} \cdot X_1$.
       \\[0.2cm]
       Substituting this into the equation of $X_1$ yields
       \\[0.2cm]
       \hspace*{1.3cm}
-      $X_1 = \texttt{a} \cdot \texttt{b}^* \cdot \texttt{a} \cdot X_1 + \texttt{b} \cdot X_0$.
+      $X_1 \doteq \texttt{a} \cdot \texttt{b}^* \cdot \texttt{a} \cdot X_1 + \texttt{b} \cdot X_0$.
       \\[0.2cm]
       The equation of $X_0$ does not contain $X_2$ and remains unchanged.
 \item Next, we eliminate $X_1$.  Now we have $r = \texttt{a} \cdot \texttt{b}^* \cdot \texttt{a}$ and
       $s = \texttt{b} \cdot X_0$.  Arden's lemma yields
       \\[0.2cm]
       \hspace*{1.3cm}
-      $X_1 = (\texttt{a} \cdot \texttt{b}^* \cdot \texttt{a})^* \cdot \texttt{b} \cdot X_0$.
+      $X_1 \doteq (\texttt{a} \cdot \texttt{b}^* \cdot \texttt{a})^* \cdot \texttt{b} \cdot X_0$.
       \\[0.2cm]
       We substitute this into the equation of $X_0$ and collect the terms that contain $X_0$:
       \\[0.2cm]
       \hspace*{1.3cm}
       $\begin{array}[t]{lcl}
-       X_0 & = & \texttt{a} \cdot X_0 + \texttt{b} \cdot (\texttt{a} \cdot \texttt{b}^* \cdot \texttt{a})^* \cdot
+       X_0 & \doteq & \texttt{a} \cdot X_0 + \texttt{b} \cdot (\texttt{a} \cdot \texttt{b}^* \cdot \texttt{a})^* \cdot
                  \texttt{b} \cdot X_0 + \varepsilon \\[0.1cm]
-           & = & \bigl(\texttt{a} + \texttt{b} \cdot (\texttt{a} \cdot \texttt{b}^* \cdot \texttt{a})^* \cdot
+           & \doteq & \bigl(\texttt{a} + \texttt{b} \cdot (\texttt{a} \cdot \texttt{b}^* \cdot \texttt{a})^* \cdot
                  \texttt{b}\bigr) \cdot X_0 + \varepsilon.
        \end{array}$
 \item Finally, we solve the equation of $X_0$ with Arden's lemma.  As $s = \varepsilon$, we get
       \\[0.2cm]
       \hspace*{1.3cm}
-      $X_0 = \bigl(\texttt{a} + \texttt{b} \cdot (\texttt{a} \cdot \texttt{b}^* \cdot \texttt{a})^* \cdot
+      $X_0 \doteq \bigl(\texttt{a} + \texttt{b} \cdot (\texttt{a} \cdot \texttt{b}^* \cdot \texttt{a})^* \cdot
        \texttt{b}\bigr)^*$.
 \end{enumerate}
 This regular expression describes the set of all binary numbers that are divisible by $3$.  For example, the string
@@ -2308,16 +2319,17 @@ $R_q := \bigl\{ s \in \Sigma^* \mid \delta^*(q_0, s) = q \bigr\}$,
 \\[0.2cm]
 i.e.~$R_q$ is the set of those strings that take $F$ from the start state $q_0$ to the state $q$.
 \begin{enumerate}[(a)]
-\item Assume that $L, M \subseteq \Sigma^*$ and $\lambda \not\in L$.  Prove that the equation $X = X \cdot L \cup M$ has
-      exactly one solution and that this solution is $X = M \cdot L^*$.
-\item Set up a system of equations for the languages $R_q$.
+\item Assume that $r$ and $s$ are regular expressions such that $\lambda \not\in L(r)$.  Prove that the regular
+      expression $s \cdot r^*$ is a solution of the equation $X \doteq X \cdot r + s$ and that this solution is unique up
+      to equivalence.
+\item Set up a system of equations for unknown regular expressions $X_q$ such that $L(X_q) = R_q$.
 \item How can you compute a regular expression for $L(F)$ from a solution of these equations?
       \eox
 \end{enumerate}
 
 \subsection{Implementation}
 The \textsl{Jupyter} notebook
-\\[0.2cm]
+\\*[0.2cm]
 \hspace*{1.3cm}
 \href{https://github.com/karlstroetmann/Formal-Languages/blob/master/Python/Chapter-04-05/05-DFA-2-RegExp-Arden.ipynb}{\texttt{Python/Chapter-04-05/05-DFA-2-RegExp-Arden.ipynb}}
 \\[0.2cm]
@@ -2388,7 +2400,7 @@ are equivalent to $r_1 + r_2$, $r_1 \cdot r_2$, and $r^*$, respectively.  They a
 \item Lines 26--27 use the laws $\emptyset^* \doteq \varepsilon$ and $\varepsilon^* \doteq \varepsilon$.
 \end{enumerate}
 These laws are needed all the time.  For example, if the unknown $X_p$ does not occur on the right-hand side of its
-equation, then Arden's lemma yields $X_p = \emptyset^* \cdot s$.  The smart constructors turn this into $X_p = s$.
+equation, then Arden's lemma yields $X_p \doteq \emptyset^* \cdot s$.  The smart constructors turn this into $X_p \doteq s$.
 
 \begin{figure}[!ht]
 \centering
@@ -2448,7 +2460,7 @@ equations is stored in two dictionaries:
 Therefore, the equation of $X_p$ reads
 \\[0.2cm]
 \hspace*{1.3cm}
-$\displaystyle X_p = \sum\limits_{q \in \texttt{Coeff[$p$]}} \texttt{Coeff[$p$][$q$]} \cdot X_q \;+\;
+$\displaystyle X_p \doteq \sum\limits_{q \in \texttt{Coeff[$p$]}} \texttt{Coeff[$p$][$q$]} \cdot X_q \;+\;
  \texttt{Const[$p$]}$.
 \begin{enumerate}
 \item Lines 1--9 define the function \texttt{equations}, which sets up the equations of a complete \simtextsc{Dfa} $F$.
@@ -2461,7 +2473,7 @@ $\displaystyle X_p = \sum\limits_{q \in \texttt{Coeff[$p$]}} \texttt{Coeff[$p$][
       equation has the form
       \\[0.2cm]
       \hspace*{1.3cm}
-      $\displaystyle X_p = r \cdot X_p + \sum\limits_{q \not= p} c_q \cdot X_q + e$.
+      $\displaystyle X_p \doteq r \cdot X_p + \sum\limits_{q \not= p} c_q \cdot X_q + e$.
       \\[0.2cm]
       Line 12 removes the coefficient $r$ from the dictionary \texttt{Coeff[$p$]}.  If $X_p$ does not occur on the
       right-hand side, the method \texttt{pop} returns its second argument, which represents $\emptyset$, too.  According to
@@ -2469,14 +2481,14 @@ $\displaystyle X_p = \sum\limits_{q \in \texttt{Coeff[$p$]}} \texttt{Coeff[$p$][
       equation reads
       \\[0.2cm]
       \hspace*{1.3cm}
-      $\displaystyle X_p = \sum\limits_{q \not= p} (r^* \cdot c_q) \cdot X_q + r^* \cdot e$.
+      $\displaystyle X_p \doteq \sum\limits_{q \not= p} (r^* \cdot c_q) \cdot X_q + r^* \cdot e$.
       \\[0.2cm]
       Lines 14--15 compute the new coefficients, and line 16 computes the new constant.
 \item Lines 18--28 define the function \texttt{substitute}.  When this function is called, the equation of $X_p$ has
       the form
       \\[0.2cm]
       \hspace*{1.3cm}
-      $\displaystyle X_p = \sum\limits_{t \not= p} c_t \cdot X_t + e$.
+      $\displaystyle X_p \doteq \sum\limits_{t \not= p} c_t \cdot X_t + e$.
       \\[0.2cm]
       If the equation of another unknown $X_q$ contains the term $d \cdot X_p$, line 21 removes this term.  Multiplying
       out the product $d \cdot \bigl(\sum_{t \not= p} c_t \cdot X_t + e\bigr)$ yields the terms
@@ -2530,7 +2542,7 @@ regular expression $r$ such that $L(r) = L(F)$ for a complete \simtextsc{Dfa} $F
 \item Lines 6--15 define the function \texttt{dfa\_2\_regexp}.  As long as there is more than one equation, lines 10--11
       choose an unknown $X_p$ such that $p \not= q_0$ and such that the cost of eliminating $X_p$ is minimal.  This is
       only a heuristic, i.e.~it does not guarantee that the resulting regular expression is as short as possible.
-      Lines 12--13 eliminate $X_p$.  When the loop ends, only the equation $X_{q_0} = r \cdot X_{q_0} + s$ is left.
+      Lines 12--13 eliminate $X_p$.  When the loop ends, only the equation $X_{q_0} \doteq r \cdot X_{q_0} + s$ is left.
       Line 14 applies Arden's lemma to this equation.  After that, its constant is the regular expression
       $r^* \cdot s$, which is returned in line 15.  If no accepting state can be reached from $q_0$, the result is the
       number \texttt{0}, which represents the regular expression $\emptyset$.
@@ -2553,9 +2565,9 @@ The notebook applies the function \texttt{dfa\_2\_regexp} to two \simtextsc{Dfa}
       \simtextsc{Dfa}, the notebook adds the dead state $0$.  The equation of the dead state is
       \\[0.2cm]
       \hspace*{1.3cm}
-      $X_0 = (\texttt{a} + \texttt{b}) \cdot X_0 + \emptyset$
+      $X_0 \doteq (\texttt{a} + \texttt{b}) \cdot X_0 + \emptyset$
       \\[0.2cm]
-      and Arden's lemma yields $X_0 = (\texttt{a} + \texttt{b})^* \cdot \emptyset = \emptyset$.  As this equation contains no
+      and Arden's lemma yields $X_0 \doteq (\texttt{a} + \texttt{b})^* \cdot \emptyset \doteq \emptyset$.  As this equation contains no
       other unknown, the cost of eliminating $X_0$ is $0$.  Therefore, $X_0$ is eliminated first, and all terms that
       contain $X_0$ disappear.  You can use this example to check your solution of Exercise \ref{exercise:arden}.
 \end{enumerate}

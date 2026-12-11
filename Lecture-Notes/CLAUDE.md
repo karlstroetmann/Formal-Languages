@@ -110,6 +110,8 @@ pdflatex -shell-escape formal-languages.tex
   Latin Modern Mono, like the labels of the figures, since the letters of Atkinson Hyperlegible Mono look almost like
   those of the main font.  Only listings use Atkinson Hyperlegible Mono (`\listingfont` in the preamble).
   `\mathtt` only affects letters and digits, so symbols in formulas need `\texttt`, e.g. `$a \;\texttt{\%}\; b$`.
+- Equations between regular expressions, including those with unknowns, are written with `\doteq`, both in the notes and in
+  the notebooks.  The sign `=` is only used for languages and strings and for naming an expression ("where $r = \texttt{b}$").
 - Tokens of a grammar are quoted: `lr-parser.tex` and `larkita-lalr.tex` use single quotes (`\aquoted`,
   `\saquoted`), the rest of the notes double quotes (`\quoted`, `\squoted`).  The end marker `$` is not a
   literal of the grammar and is never quoted, neither in the text nor in the figures nor in the List of
